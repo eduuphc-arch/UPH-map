@@ -237,3 +237,16 @@ It won't overwrite your event pins.
   tower, is 100 m (about twice F). These are set in the `height_m` column of `data/heights.csv`.
 - `CONTEXT_HEIGHT_CAP_M` no longer cuts a building whose height you set in `heights.csv`, so Matahari
   and Dynaplast show at the heights above instead of 30 m.
+
+### Garden layout from the sketch (12 Dec)
+
+- The garden paths in `data/garden.geojson` were traced from a sketch drawn over the viewer and projected onto
+  the ground plan: two entrance paths from the UPH sign near A, the arcs past MYC and the Basketball Court, and
+  the paths meeting at the eagle monument.
+- The horizontal Universitas Pelita Harapan sign now stands at the garden entrance near A (photo 123323), with
+  paved steps in front.
+- The forecourt circle in front of D is moved south of the arch axis, just north of the car park (photo 123551).
+  The Proverbs wall curves round its east and south side, and the flags stand in a row on the strip between D and
+  the car park.
+- The eagle monument and both gazebos are at the positions marked on the sketch.
+- The big herringbone field in front of B is the Bazaar area (photo 123528).
