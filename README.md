@@ -21,8 +21,9 @@ Keep the folders together. The Blender script and the QGIS project find the data
   at 3.8 m per floor. `heights.csv` marks each one in the `height_source` column.
 - OSM does not name the UPH buildings (B, C, D, E/UPH College, F, G, HOPE and so on), and has no toilets,
   first aid or security points. Those come from you (see "Filling the gaps").
-- Towers outside campus (Menara Matahari, U Residence and others) are capped at 60 m in Blender so they don't
+- Towers outside campus (U Residence and others) are capped at 30 m in Blender so they don't
   hide the campus. Change `CONTEXT_HEIGHT_CAP_M` in the Blender script to show them full height.
+  A height typed into `heights.csv` (`levels` or `height_m`) is never capped.
 
 ## Web viewer (`index.html`)
 
@@ -229,3 +230,10 @@ It won't overwrite your event pins.
 - Toilets, first aid, security, entrances: ask the event organiser or building management, then add them as event pins.
 - Do not trace from Google Earth into OpenStreetMap itself (its licence doesn't allow it).
   Using it to check your own local files is fine.
+
+### Tower heights (12 Dec)
+
+- Building A and Menara Dynaplast are now as tall as F (50.6 m), and Menara Matahari, an apartment
+  tower, is 100 m (about twice F). These are set in the `height_m` column of `data/heights.csv`.
+- `CONTEXT_HEIGHT_CAP_M` no longer cuts a building whose height you set in `heights.csv`, so Matahari
+  and Dynaplast show at the heights above instead of 30 m.

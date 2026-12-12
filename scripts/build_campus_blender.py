@@ -27,7 +27,7 @@ HEIGHTS_CSV = "../data/heights.csv"
 CAMERA_AZIMUTH_DEG = 200     # overridden by dress_campus.py when present (set it there)
 CAMERA_ELEVATION_DEG = 35.264  # 35.264 = true isometric
 RENDER_PREVIEW = True        # also save a quick PNG preview of each camera
-CONTEXT_HEIGHT_CAP_M = 30    # towers outside the campus are cut to this height so they don't hide it; None = real height
+CONTEXT_HEIGHT_CAP_M = 30    # towers outside the campus are cut to this height so they don't hide it (not if heights.csv sets one); None = real height
 
 PALETTE = {                  # Edutech palette, RGB 0-255
     "ground":   (237, 237, 232),
@@ -257,7 +257,8 @@ def build():
         if not rings:
             continue
         top = b["height_m"]
-        if not b["in_campus"] and CONTEXT_HEIGHT_CAP_M:
+        # a height you typed into heights.csv is never capped
+        if not b["in_campus"] and CONTEXT_HEIGHT_CAP_M and b.get("height_source") != "override":
             top = min(top, CONTEXT_HEIGHT_CAP_M)
         v, f = prism(rings, b["min_height_m"], top)
         name = "bldg_" + (slug(b["name"]) or b["osm_id"])

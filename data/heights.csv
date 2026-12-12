@@ -10,12 +10,12 @@ w632857054,Dormitory,yes,dormitory,1827,,30.4,estimate,9,,"drone 12 Dec: ~9 floo
 w661054038,,yes,university,1639,,15.2,estimate,,0.6,drone 12 Dec: open-air pool deck at ground level with bleachers; pool drawn by dress_campus.py
 w661054032,Grandstand,yes,stadium,1159,,11.4,estimate,,9,"drone 12 Dec confirmed: brick base, white membrane canopy"
 w632857051,F,yes,university,1157,13,50.6,osm height,,,"drone 12 Dec confirmed: 13-floor glass tower, terracotta frame"
-w173551665,A,yes,university,867,11,42.8,osm height,,,confirmed 12 Dec: Building A (octagon tower in front of B)
+w173551665,A,yes,university,867,11,42.8,osm height,,50.6,12 Dec: as tall as F (skyscraper level); Building A octagon tower
 w661054039,,yes,university,482,,15.2,estimate,,,confirmed 12 Dec: square part of Building A (labelled on the octagon)
 w654881255,Benton Junction,,yes,2468,,11.4,estimate,,,
 w173551662,Menara CIMB Niaga,,commercial,1308,20,77.8,osm height,,,
-w173551663,Menara Matahari,,commercial,1005,41,162.0,osm height,,,
-w661054040,Menara Dynaplast,,commercial,851,11,42.8,osm height,,,
+w173551663,Menara Matahari,,commercial,1005,41,162.0,osm height,,100,"12 Dec: apartment tower, about twice F"
+w661054040,Menara Dynaplast,,commercial,851,11,42.8,osm height,,50.6,12 Dec: as tall as F
 w632857279,Masjid al-Hidayah,,mosque,613,,11.4,estimate,,,
 w878047881,,,yes,958,20,77.8,osm height,,,
 w878047882,,,yes,958,20,77.8,osm height,,,
