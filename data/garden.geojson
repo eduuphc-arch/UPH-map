@@ -2710,6 +2710,50 @@
   {
    "type": "Feature",
    "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       106.61141024,
+       -6.22964022
+      ],
+      [
+       106.61201569,
+       -6.22984099
+      ],
+      [
+       106.6119461,
+       -6.23011501
+      ],
+      [
+       106.61167501,
+       -6.23022354
+      ],
+      [
+       106.61149428,
+       -6.23018736
+      ],
+      [
+       106.61143103,
+       -6.22991605
+      ],
+      [
+       106.61141024,
+       -6.22964022
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "plaza",
+    "surface": "parking",
+    "name": "Car park (south part)",
+    "note": "paved rows of cars south of the OSM car park, as on Google Earth"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
     "type": "LineString",
     "coordinates": [
      [

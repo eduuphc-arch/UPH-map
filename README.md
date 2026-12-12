@@ -260,3 +260,12 @@ It won't overwrite your event pins.
 - The Proverbs 3:5 wall now starts ("Trust in...") south-east of the forecourt circle near D's south-west corner
   and curves round the circle's south side, facing the garden. The flags stand in an arc on the lawn behind it.
   A lawn strip covers the north edge of the OSM car park outline, which reaches too far north there.
+
+### E height, track shape, Google Earth check (12 Dec)
+
+- E is 8 floors (30.4 m), twice the height of Paddock (`data/extra_blocks.geojson`).
+- The running track and the field inside it are drawn as an exact stadium shape: two 82 m straights joined by
+  half circles (outer radius 47.8 m, inner 37.3 m), fitted to the OSM outline. Change `TRACK` in
+  `dress_campus.py` to adjust it.
+- Checked against Google Earth: the car park south of D now runs about 60 m further south (a new "Car park
+  (south part)" area in `data/garden.geojson`).

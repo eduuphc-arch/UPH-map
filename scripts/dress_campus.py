@@ -111,6 +111,7 @@ GARDEN_COLOURS = {
     "paving":      (196, 150, 128),   # forecourt ring
     "herringbone": (186, 112, 92),    # bazaar plaza
     "promenade":   (200, 120, 100),   # red pavers with grey bands
+    "parking":     (207, 207, 203),   # car park asphalt, same as the OSM car parks
     "wood":        (120, 84, 60),     # gazebo posts and deck
     "shingle":     (92, 70, 58),      # gazebo roofs
     "gold":        (210, 176, 104),   # monument columns
@@ -276,6 +277,54 @@ def _lawn():
             ob.data.materials[0] = _mat("lawn", COLOURS["lawn"])
         if ob.get("kind") == "track":
             ob.data.materials[0] = _mat("track_run", COLOURS["track"])
+
+
+# The running track is drawn as an exact stadium (two straights joined by half circles) instead of the
+# hand-traced OSM outline. Centre, direction and sizes fitted to the OSM track and checked on satellite.
+TRACK = {"centre": (132.5, 3.0), "axis_deg": 71.0, "straight_m": 82.0, "outer_r": 47.8, "inner_r": 37.3, "seg": 48}
+
+
+def _stadium(r, cfg=TRACK):
+    cx, cy = cfg["centre"]
+    a = math.radians(cfg["axis_deg"])
+    u, v = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+    h, n = cfg["straight_m"] / 2, cfg["seg"]
+    pts = []
+    for end, a0 in ((1, -90.0), (-1, 90.0)):
+        for i in range(n + 1):
+            ang = math.radians(a0 + 180.0 * i / n)
+            du, dv = end * h + r * math.cos(ang), r * math.sin(ang)
+            pts.append((cx + du * u[0] + dv * v[0], cy + du * u[1] + dv * v[1]))
+    return pts
+
+
+def _track():
+    col = bpy.data.collections["Areas"]
+    cx, cy = TRACK["centre"]
+    outer, inner = _stadium(TRACK["outer_r"]), _stadium(TRACK["inner_r"])
+    n = len(outer)
+    for ob in col.objects:
+        kind = ob.get("kind")
+        if kind not in ("track", "pitch"):
+            continue
+        ws = [ob.matrix_world @ w.co for w in ob.data.vertices]
+        mx, my = sum(w.x for w in ws) / len(ws), sum(w.y for w in ws) / len(ws)
+        if math.hypot(mx - cx, my - cy) > TRACK["inner_r"]:
+            continue                      # another court or pitch
+        z = max(w.z for w in ws)
+        if kind == "track":
+            verts = [(x, y, 0) for x, y in outer] + [(x, y, z) for x, y in outer] + [(x, y, z) for x, y in inner]
+            faces = [(n + i, n + (i + 1) % n, 2 * n + (i + 1) % n, 2 * n + i) for i in range(n)]
+            faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+        else:
+            verts, faces = _prism(inner, 0, z)
+        mats = list(ob.data.materials)
+        me = bpy.data.meshes.new(ob.data.name + "_stadium")
+        me.from_pydata([(x - ob.location.x, y - ob.location.y, zz - ob.location.z) for x, y, zz in verts], [], faces)
+        for m in mats:
+            me.materials.append(m)
+        ob.data = me
+    return [_stadium(TRACK["outer_r"] + 2.0)]      # keep trees off the track
 
 
 def _paths():
@@ -1071,9 +1120,10 @@ def dress(feats, proj, cam_iso, cam_top, target, data_dir):
     extra += _detail_d(feats, proj)
     g_rings, g_segs = _garden(proj, data_dir)
     _lawn()
+    track_rings = _track()
     _paths()
     _pool()
-    n_trees = _trees(feats, proj, extra + g_rings, g_segs)
+    n_trees = _trees(feats, proj, extra + g_rings + track_rings, g_segs)
     _frame_cameras(feats, proj, cam_iso, cam_top, target)
     _labels(cam_iso)
     n_pins = _pins(proj, data_dir)

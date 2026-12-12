@@ -189,10 +189,10 @@
    "properties": {
     "id": "e",
     "name": "E",
-    "height_m": 15.2,
+    "height_m": 30.4,
     "roof_peak_m": null,
     "style": "brick_white",
-    "note": "Building E, between Paddock and the Basketball Court. Split from OSM way w661054033; footprint from satellite. 4 floors, estimate"
+    "note": "Building E, between Paddock and the Basketball Court. Split from OSM way w661054033; footprint from satellite. 8 floors (confirmed 12 Dec)"
    }
   }
  ]
