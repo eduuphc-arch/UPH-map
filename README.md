@@ -157,6 +157,15 @@ save a copy under the event's name, and add stages, tents and arrows in a new co
 The .blend was saved with Blender 5.3. If the office computer runs an older Blender and the file won't open
 cleanly, rebuild it there from the script (section 3); the script uses long-standing API.
 
+### Update 12 Dec 2026 (v5): building D in detail
+
+D is now modelled in detail rather than as a flat box (`D_DETAIL` in `dress_campus.py`), after the drone photos and the old
+isometric map: green hipped roofs over the main block and both cross wings, a white cornice, window rows on every
+floor, the brick corner tower with its dark spire at the south end of the west bay, and the white arched entrance
+facing the quad. The parts are children of D's building object (collection "Building details"), so clicking D in
+the web viewer selects all of it. The old spire block was taken out of `extra_blocks.geojson`.
+Positions are in metres on the campus grid from D's south-west corner; the comment above `D_DETAIL` explains them.
+
 ## 4. QGIS (3.28 or newer) and Qgis2threejs
 
 1. Open `qgis/campus.qgs`. The layers are already styled in Edutech teal and gold, in UTM 48S (metres).

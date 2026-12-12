@@ -78,6 +78,27 @@ GRID_ANGLE_DEG = -18.4        # campus grid direction; B wall faces off this gri
 HOPE_IDS = {"w173551666"}
 # neighbouring landmarks outside the campus: labelled in grey so people can orient themselves
 CONTEXT_LABELS = {"w661054040": "Dynaplast", "w173551663": "Menara Matahari"}
+# Building D in detail (from the 12 Dec drone photos and the old isometric map). Positions are in metres on the
+# campus grid, measured from the south-west corner of D's OSM footprint: t runs east (across D), s runs north (along D).
+# D's footprint: main block t 2.9-31.1, s 0-66.9; west bay (entrance side, facing the quad) t 0-2.9, s 29.7-53.4;
+# east bay t 31.1-37.9, s 31.3-44.9. The walls come from OSM and heights.csv (levels); this adds what sits on them.
+D_DETAIL = {
+    "host": "w661054037",
+    "roof_pitch_deg": 30,
+    "overhang_m": 0.9,
+    # hipped roofs: (t0, t1, s0, s1); ridge runs along the longer side
+    "roofs": [(2.9, 31.1, 0.0, 66.9),        # main block
+              (0.0, 17.0, 29.7, 53.4),       # west cross wing over the entrance bay
+              (17.0, 37.9, 31.3, 44.9)],     # east cross wing
+    # corner tower with a spire, at the south end of the west bay
+    "tower": {"t": (-2.0, 8.0), "s": (25.5, 35.5), "above_eave_m": 5.0, "spire_m": 12.0},
+    # arched entrance on the west face (t = 0), facing the quad
+    "entrance": {"s": 44.0, "width_m": 6.5, "height_m": 8.0, "depth_m": 1.6, "frame_m": 1.0, "plaza_m": 12.0},
+    "cornice_m": 0.7,          # white band under the eaves
+    "windows": {"spacing_m": 3.4, "w": 1.3, "h": 1.9, "sill_m": 1.0, "floor_m": 3.8},
+}
+TRIM_COLOUR = (244, 240, 232)      # white stone trim: cornice, entrance arch
+WINDOW_COLOUR = (72, 84, 92)
 PATH_COLOUR = (190, 128, 108)  # brick pavers on campus footpaths
 COLOURS = {
     "lawn":   (207, 224, 192),
@@ -309,6 +330,179 @@ def _extra_blocks(proj, data_dir):
     return out
 
 
+# ------------------------------------------------------------------ building D detail
+
+def _grid_axes():
+    a = math.radians(GRID_ANGLE_DEG)
+    vt = Vector((math.cos(a), math.sin(a), 0.0))     # across D, roughly east
+    vs = Vector((-math.sin(a), math.cos(a), 0.0))    # along D, roughly north
+    return vt, vs
+
+
+def _part(name, verts, faces, mat, host):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    me.validate()
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me)
+    _col("Building details").objects.link(ob)
+    ob.parent = host                    # selecting D in a viewer selects all its parts
+    return ob
+
+
+def _hip(t0, t1, s0, s1, z, pitch, P):
+    """Hipped roof over a grid rectangle; P(t, s, z) gives a world point. Returns verts, faces."""
+    along_s = (s1 - s0) >= (t1 - t0)
+    half = ((t1 - t0) if along_s else (s1 - s0)) / 2
+    rise = half * math.tan(math.radians(pitch))
+    if along_s:
+        tm = (t0 + t1) / 2
+        r0, r1 = (tm, s0 + half), (tm, s1 - half)
+    else:
+        sm = (s0 + s1) / 2
+        r0, r1 = (t0 + half, sm), (t1 - half, sm)
+    v = [P(t0, s0, z), P(t1, s0, z), P(t1, s1, z), P(t0, s1, z), P(*r0, z + rise), P(*r1, z + rise)]
+    if along_s:
+        faces = [(0, 1, 4), (1, 2, 5, 4), (2, 3, 5), (3, 0, 4, 5), (3, 2, 1, 0)]
+    else:
+        faces = [(0, 1, 5, 4), (1, 2, 5), (2, 3, 4, 5), (3, 0, 4), (3, 2, 1, 0)]
+    return v, faces
+
+
+def _prism(ring, z0, z1):
+    n = len(ring)
+    verts = [(x, y, z0) for x, y in ring] + [(x, y, z1) for x, y in ring]
+    faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
+    faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    return verts, faces
+
+
+def _detail_d(feats, proj):
+    """Roofs, tower, entrance, cornice and windows for D. Returns footprints of new parts (kept clear of trees)."""
+    cfg = D_DETAIL
+    host = next((o for o in bpy.data.collections["Buildings"].objects if o.get("osm_id") == cfg["host"]), None)
+    if not host:
+        return []
+    me = host.data
+    b = next((b for b in feats["buildings"] if b["osm_id"] == cfg["host"]), None)
+    rings = _rings(b["rings"], proj) if b else None
+    if not rings:
+        return []
+    ring = [Vector((x, y, 0.0)) for x, y in rings[0]]
+    if (ring[0] - ring[-1]).length < 1e-6:
+        ring = ring[:-1]
+    if _ring_area([(v.x, v.y) for v in ring]) < 0:
+        ring = ring[::-1]
+    eave = max(v.z for v in (host.matrix_world @ w.co for w in me.vertices))
+    vt, vs = _grid_axes()
+    t_min = min(v.dot(vt) for v in ring)
+    s_min = min(v.dot(vs) for v in ring)
+    origin = vt * t_min + vs * s_min
+
+    def P(t, s, z):
+        p = origin + vt * t + vs * s
+        return Vector((p.x, p.y, z))
+
+    wall, roof = LOOKS["brick_green"]
+    m_wall, m_roof = _mat("brick_green_wall", wall), _mat("brick_green_roof", roof)
+    m_spire = _mat("brick_spire_roof", LOOKS["brick_spire"][1])
+    m_trim, m_win = _mat("trim_white", TRIM_COLOUR), _mat("window_dark", WINDOW_COLOUR)
+    o, pitch = cfg["overhang_m"], cfg["roof_pitch_deg"]
+    cleared = []
+
+    # cornice: the footprint pushed out a little, as a white band under the roof
+    c = cfg["cornice_m"]
+    n = len(ring)
+    out = []
+    for i in range(n):
+        a, b, d = ring[i - 1], ring[i], ring[(i + 1) % n]
+        e1, e2 = (b - a).normalized(), (d - b).normalized()
+        n1, n2 = Vector((e1.y, -e1.x, 0)), Vector((e2.y, -e2.x, 0))
+        m = (n1 + n2)
+        m = m / max(m.length, 1e-6)
+        k = 0.4 / max(m.dot(n1), 0.3)
+        q = b + m * k
+        out.append((q.x, q.y))
+    v, f = _prism(out, eave - c, eave)
+    _part("bldg_d_cornice", v, f, m_trim, host)
+
+    # hipped roofs
+    verts, faces = [], []
+    for t0, t1, s0, s1 in cfg["roofs"]:
+        v, f = _hip(t0 - o, t1 + o, s0 - o, s1 + o, eave, pitch, P)
+        k = len(verts)
+        verts += v
+        faces += [tuple(i + k for i in face) for face in f]
+    _part("bldg_d_roof", verts, faces, m_roof, host)
+
+    # tower and spire
+    tw = cfg["tower"]
+    (t0, t1), (s0, s1) = tw["t"], tw["s"]
+    top = eave + tw["above_eave_m"]
+    base = [P(t0, s0, 0), P(t1, s0, 0), P(t1, s1, 0), P(t0, s1, 0)]
+    v, f = _prism([(p.x, p.y) for p in base], 0, top)
+    _part("bldg_d_tower", v, f, m_wall, host)
+    v, f = _prism([(p.x, p.y) for p in (P(t0 - .4, s0 - .4, 0), P(t1 + .4, s0 - .4, 0), P(t1 + .4, s1 + .4, 0), P(t0 - .4, s1 + .4, 0))], top - .6, top)
+    _part("bldg_d_tower_band", v, f, m_trim, host)
+    tc, sc = (t0 + t1) / 2, (s0 + s1) / 2
+    v = [P(t0 - .5, s0 - .5, top), P(t1 + .5, s0 - .5, top), P(t1 + .5, s1 + .5, top), P(t0 - .5, s1 + .5, top),
+         P(tc, sc, top + tw["spire_m"])]
+    _part("bldg_d_spire", v, [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (3, 2, 1, 0)], m_spire, host)
+    cleared.append([(p.x, p.y) for p in base])
+
+    # arched entrance: white frame standing out of the west face, dark arch opening on its front
+    en = cfg["entrance"]
+    sm, hw, h, fr, dp = en["s"], en["width_m"] / 2, en["height_m"], en["frame_m"], en["depth_m"]
+
+    def arch(half, height, seg=10):
+        spring = height - half
+        pts = [(sm - half, 0.0), (sm + half, 0.0), (sm + half, spring)]
+        pts += [(sm + half * math.cos(math.pi * i / seg), spring + half * math.sin(math.pi * i / seg)) for i in range(1, seg)]
+        pts.append((sm - half, spring))
+        return pts
+
+    outer = arch(hw + fr, h + fr)
+    k = len(outer)
+    v = [P(0.0, s_, z_) for s_, z_ in outer] + [P(-dp, s_, z_) for s_, z_ in outer]
+    f = [tuple(range(k)), tuple(range(2 * k - 1, k - 1, -1))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)]
+    _part("bldg_d_entrance", v, f, m_trim, host)
+    inner = arch(hw, h)
+    v = [P(-dp - 0.04, s_, z_ + 0.02) for s_, z_ in inner]
+    _part("bldg_d_entrance_door", v, [tuple(range(len(inner) - 1, -1, -1))], m_win, host)
+    pz = en.get("plaza_m", 12.0)   # keep trees off the approach to the arch
+    cleared.append([(p.x, p.y) for p in (P(-dp - pz, sm - hw - fr, 0), P(0, sm - hw - fr, 0), P(0, sm + hw + fr, 0), P(-dp - pz, sm + hw + fr, 0))])
+
+    # window rows on every wall long enough to hold them
+    w = cfg["windows"]
+    floors = max(1, round(eave / w["floor_m"]))
+    verts, faces = [], []
+    for i in range(n):
+        a, b = ring[i], ring[(i + 1) % n]
+        edge = b - a
+        L = edge.length
+        cnt = int((L - 1.5) // w["spacing_m"])
+        if cnt < 1:
+            continue
+        e = edge / L
+        nrm = Vector((e.y, -e.x, 0)) * 0.06          # outward (ring is counter-clockwise)
+        start = (L - (cnt - 1) * w["spacing_m"]) / 2
+        for fl in range(floors):
+            z0 = fl * w["floor_m"] + w["sill_m"]
+            for j in range(cnt):
+                mid = a + e * (start + j * w["spacing_m"]) + nrm
+                p0, p1 = mid - e * (w["w"] / 2), mid + e * (w["w"] / 2)
+                kk = len(verts)
+                verts += [Vector((p0.x, p0.y, z0)), Vector((p1.x, p1.y, z0)),
+                          Vector((p1.x, p1.y, z0 + w["h"])), Vector((p0.x, p0.y, z0 + w["h"]))]
+                faces.append((kk, kk + 1, kk + 2, kk + 3))
+    if faces:
+        _part("bldg_d_windows", verts, faces, m_win, host)
+
+    ridge = eave + (cfg["roofs"][0][1] - cfg["roofs"][0][0]) / 2 * math.tan(math.radians(pitch))
+    host["detail_top"] = ridge
+    return cleared
+
+
 def _ring_area(r):
     return sum(r[i][0] * r[(i + 1) % len(r)][1] - r[(i + 1) % len(r)][0] * r[i][1] for i in range(len(r))) / 2
 
@@ -501,6 +695,7 @@ def _labels(cam_iso):
         roof = [v for v in vs if abs(v.z - top) < 0.01]
         x = sum(v.x for v in roof) / len(roof)
         y = sum(v.y for v in roof) / len(roof)
+        top = max(top, ob.get("detail_top", 0.0))     # roofs added by a detail pass (D)
         size = LABEL_SIZE_M * (1.5 if len(name) <= 2 else 1.0)
         dx, dy = LABEL_OFFSETS.get(name, (0, 0))
         x, y = x + dx, y + dy
@@ -576,6 +771,7 @@ def _render_settings():
 def dress(feats, proj, cam_iso, cam_top, target, data_dir):
     extra = _extra_blocks(proj, data_dir)
     _style_buildings()
+    extra += _detail_d(feats, proj)
     _lawn()
     _paths()
     _pool()

@@ -47,44 +47,6 @@
     "coordinates": [
      [
       [
-       106.61186757,
-       -6.22901936
-      ],
-      [
-       106.61194475,
-       -6.22904505
-      ],
-      [
-       106.61197042,
-       -6.22896782
-      ],
-      [
-       106.61189325,
-       -6.22894213
-      ],
-      [
-       106.61186757,
-       -6.22901936
-      ]
-     ]
-    ]
-   },
-   "properties": {
-    "id": "x_d_spire",
-    "name": "",
-    "height_m": 26,
-    "roof_peak_m": 37,
-    "style": "brick_spire",
-    "note": "D's brick tower with spire, west facade over the arched entrance. From drone photos, height estimated"
-   }
-  },
-  {
-   "type": "Feature",
-   "geometry": {
-    "type": "Polygon",
-    "coordinates": [
-     [
-      [
        106.61339695,
        -6.22876907
       ],
