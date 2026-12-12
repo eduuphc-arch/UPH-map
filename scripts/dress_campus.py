@@ -117,7 +117,15 @@ GARDEN_COLOURS = {
     "sign_black":  (40, 42, 44),
     "concrete":    (200, 198, 192),
     "flagpole":    (225, 225, 225),
+    "thatch":      (122, 96, 70),     # thatched gazebo roof
+    "brick_base":  (176, 96, 80),
+    "lamp":        (34, 36, 38),      # black garden lamp posts
+    "lamp_glass":  (250, 244, 220),
+    "bench":       (150, 150, 146),
+    "bed":         (96, 60, 110),     # purple planting
 }
+GARDEN_LAMP_SPACING_M = 16.0       # black lamp posts along garden paths (0 = none)
+GARDEN_BENCH_SPACING_M = 30.0      # benches along garden paths (0 = none)
 FLAG_COLOURS = [(200, 40, 50), (240, 200, 40), (30, 90, 170), (40, 140, 80), (240, 240, 240), (230, 120, 30)]
 COLOURS = {
     "lawn":   (207, 224, 192),
@@ -311,6 +319,11 @@ def _extra_blocks(proj, data_dir):
     with open(path, encoding="utf-8") as f:
         fc = json.load(f)
     col = bpy.data.collections["Buildings"]
+    # "replaces": an OSM building id whose outline is wrong (e.g. two buildings drawn as one); it is removed
+    gone = {(f.get("properties") or {}).get("replaces") for f in fc.get("features", [])} - {None, ""}
+    for ob in list(col.objects):
+        if ob.get("osm_id") in gone:
+            bpy.data.objects.remove(ob, do_unlink=True)
     for feat in fc.get("features", []):
         g = feat.get("geometry") or {}
         if g.get("type") != "Polygon":
@@ -570,6 +583,9 @@ def _detail_d(feats, proj):
 
 # ------------------------------------------------------------------ garden layer
 
+bed_trees = []      # tree positions the garden layer asks for (planting beds); filled by _garden()
+
+
 def _garden(proj, data_dir):
     """Paths, plazas, gazebos, monument, flags and sign walls from data/garden.geojson.
     Returns (rings, segments) for the tree scatter to keep clear of."""
@@ -636,6 +652,8 @@ def _garden(proj, data_dir):
         return verts, faces, fm
 
     rot = math.radians(GRID_ANGLE_DEG)
+    street = []
+    bed_trees.clear()
     for feat in fc.get("features", []):
         g = feat.get("geometry") or {}
         pr = feat.get("properties") or {}
@@ -658,6 +676,7 @@ def _garden(proj, data_dir):
                 v, f = ribbon(pts, w, 0.16)
                 add("path", v, f, [M["path"]])
                 segs += [(a, b, w) for a, b in zip(pts, pts[1:])]
+                street.append((pts, w))
             elif kind == "sign_wall":
                 h = float(pr.get("height_m") or 1.2)
                 parts = []
@@ -697,7 +716,8 @@ def _garden(proj, data_dir):
             x, y = proj(*g["coordinates"])
             if kind == "gazebo":
                 sz = float(pr.get("size_m") or 4.5)
-                parts = [(cuboid(x, y, sz + 1.2, sz + 1.2, 0, 0.45, rot), 0)]
+                thatch = pr.get("style") == "thatch"
+                parts = [(cuboid(x, y, sz + 1.2, sz + 1.2, 0, 0.45, rot), 0 if thatch else 2)]
                 for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
                     c, s_ = math.cos(rot), math.sin(rot)
                     px, py = dx * sz / 2 * 0.85, dy * sz / 2 * 0.85
@@ -706,13 +726,20 @@ def _garden(proj, data_dir):
                 ring = []
                 for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
                     c, s_ = math.cos(rot), math.sin(rot)
-                    px, py = dx * (sz / 2 + 0.8), dy * (sz / 2 + 0.8)
-                    ring.append((x + c * px - s_ * py, y + s_ * px + c * py, 2.9))
-                parts.append(((ring + [(x, y, 5.0)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (3, 2, 1, 0)]), 1))
+                    eave = 1.3 if thatch else 0.8
+                    px, py = dx * (sz / 2 + eave), dy * (sz / 2 + eave)
+                    ring.append((x + c * px - s_ * py, y + s_ * px + c * py, 2.7 if thatch else 2.9))
+                parts.append(((ring + [(x, y, 5.6 if thatch else 5.0)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (3, 2, 1, 0)]), 1))
                 v, f, fm = merge(parts)
-                add("gazebo", v, f, [M["wood"], M["shingle"]], fm)
+                add("gazebo", v, f, [M["wood"], M["thatch" if thatch else "shingle"], M["brick_base"]], fm)
                 h_ = sz / 2 + 1.0
                 rings.append([(x - h_, y - h_), (x + h_, y - h_), (x + h_, y + h_), (x - h_, y + h_)])
+            elif kind == "bed":
+                r = float(pr.get("radius_m") or 1.8)
+                v, f = flat([(x + r * math.cos(math.tau * i / 12), y + r * 0.8 * math.sin(math.tau * i / 12)) for i in range(12)], 0.25)
+                add("bed", v, f, [M["bed"]])
+                bed_trees.append((x, y))
+                rings.append([(x + 4 * math.cos(math.tau * i / 8), y + 4 * math.sin(math.tau * i / 8)) for i in range(8)])
             elif kind == "monument":
                 parts = [((flat([(x + 2.6 * math.cos(math.tau * i / 10), y + 2.2 * math.sin(math.tau * i / 10)) for i in range(10)], 0.18)), 0)]
                 parts.append((cuboid(x, y, 1.3, 1.3, 0, 4.2, rot), 1))
@@ -724,6 +751,37 @@ def _garden(proj, data_dir):
                 v, f, fm = merge(parts)
                 add("monument", v, f, [M["pebbles"], _mat("brick_green_wall", LOOKS["brick_green"][0]), M["gold"], M["bronze"]], fm)
                 rings.append([(x - 3, y - 3), (x + 3, y - 3), (x + 3, y + 3), (x - 3, y + 3)])
+    # lamp posts and benches, spaced along each path, alternating sides
+    parts = []
+    for spacing, kind_ in ((GARDEN_LAMP_SPACING_M, "lamp"), (GARDEN_BENCH_SPACING_M, "bench")):
+        if not spacing:
+            continue
+        k = 0
+        for pts, w in street:
+            run = spacing * (0.5 if kind_ == "lamp" else 0.75)
+            for a, b in zip(pts, pts[1:]):
+                L = math.dist(a, b)
+                if L < 1e-6:
+                    continue
+                ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+                d = run
+                while d < L:
+                    side = 1 if k % 2 else -1
+                    off = w / 2 + (0.9 if kind_ == "lamp" else 1.2)
+                    px, py = a[0] + ux * d - uy * off * side, a[1] + uy * d + ux * off * side
+                    if kind_ == "lamp":
+                        parts.append((cuboid(px, py, 0.14, 0.14, 0, 3.4), 0))
+                        parts.append((cuboid(px, py, 0.4, 0.4, 3.4, 3.95), 1))
+                        parts.append((cuboid(px, py, 0.5, 0.5, 3.95, 4.1), 0))
+                    else:
+                        ang = math.atan2(uy, ux)
+                        parts.append((cuboid(px, py, 1.8, 0.5, 0.0, 0.45, ang), 2))
+                    k += 1
+                    d += spacing
+                run = d - L
+    if parts:
+        v, f, fm = merge(parts)
+        add("lamps_benches", v, f, [M["lamp"], M["lamp_glass"], M["bench"]], fm)
     return rings, segs
 
 
@@ -795,11 +853,16 @@ def _trees(feats, proj, extra_rings=(), extra_segs=()):
             p.material_index = 1 if p.center.z > TREE_TRUNK_M + 0.6 else 0
         meshes.append(me)
 
+    n = 0
+    for p in bed_trees:                  # a tree in every planting bed
+        ob = bpy.data.objects.new(f"tree_{n:04d}", meshes[n % 2])
+        ob.location = (p[0], p[1], 0)
+        c_trees.objects.link(ob)
+        n += 1
     rnd = random.Random(TREE_SEED)
     pts = [p for ring in allowed for p in ring]
     x0, y0, x1, y1 = _bbox(pts)
     s = TREE_SPACING_M
-    n = 0
     y = y0
     while y < y1:
         x = x0

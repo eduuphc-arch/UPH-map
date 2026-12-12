@@ -77,6 +77,123 @@
     "style": "red_roof",
     "note": "Red-roofed low buildings north of the dormitory. Not in OSM. Footprint rough, from satellite"
    }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       106.61051834,
+       -6.22749233
+      ],
+      [
+       106.6104822,
+       -6.22760086
+      ],
+      [
+       106.61041894,
+       -6.22757373
+      ],
+      [
+       106.61040087,
+       -6.22761895
+      ],
+      [
+       106.61061774,
+       -6.22769129
+      ],
+      [
+       106.61062678,
+       -6.22766416
+      ],
+      [
+       106.61098824,
+       -6.22779078
+      ],
+      [
+       106.61132259,
+       -6.22791287
+      ],
+      [
+       106.61190544,
+       -6.22810731
+      ],
+      [
+       106.61239341,
+       -6.22827733
+      ],
+      [
+       106.61244311,
+       -6.22813444
+      ],
+      [
+       106.61071714,
+       -6.22753755
+      ],
+      [
+       106.61070811,
+       -6.22756468
+      ],
+      [
+       106.61051834,
+       -6.22749233
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "paddock",
+    "name": "Paddock",
+    "height_m": 15.2,
+    "roof_peak_m": null,
+    "style": "brick_white",
+    "note": "Long block along the toll road. Split from OSM way w661054033 (which also covers E); south edge from satellite. 4 floors, estimate",
+    "replaces": "w661054033"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       106.61132259,
+       -6.22791287
+      ],
+      [
+       106.61128644,
+       -6.22805304
+      ],
+      [
+       106.61181056,
+       -6.22821583
+      ],
+      [
+       106.61186478,
+       -6.22823392
+      ],
+      [
+       106.61190544,
+       -6.22810731
+      ],
+      [
+       106.61132259,
+       -6.22791287
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "e",
+    "name": "E",
+    "height_m": 15.2,
+    "roof_peak_m": null,
+    "style": "brick_white",
+    "note": "Building E, between Paddock and the Basketball Court. Split from OSM way w661054033; footprint from satellite. 4 floors, estimate"
+   }
   }
  ]
 }

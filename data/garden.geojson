@@ -1228,8 +1228,9 @@
    "properties": {
     "kind": "gazebo",
     "size_m": 4.5,
+    "style": "shingle",
     "name": "Gazebo",
-    "note": "south of the monument. Position approximate"
+    "note": "south of the monument; shingle roof, red brick base (virtual tour). Position approximate"
    }
   },
   {
@@ -1243,9 +1244,70 @@
    },
    "properties": {
     "kind": "gazebo",
-    "size_m": 4.5,
+    "size_m": 5.0,
+    "style": "thatch",
     "name": "Gazebo",
-    "note": "beside the path along B's east side. Position approximate"
+    "note": "beside the path along B's east side; thatched roof (virtual tour). Position approximate"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.61144006,
+     -6.2288308
+    ]
+   },
+   "properties": {
+    "kind": "bed",
+    "radius_m": 1.8,
+    "note": "purple planting bed round a tree. Position approximate"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.61124126,
+     -6.22875845
+    ]
+   },
+   "properties": {
+    "kind": "bed",
+    "radius_m": 1.8,
+    "note": "purple planting bed round a tree. Position approximate"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.61151235,
+     -6.22906594
+    ]
+   },
+   "properties": {
+    "kind": "bed",
+    "radius_m": 1.8,
+    "note": "purple planting bed round a tree. Position approximate"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.6111509,
+     -6.2289755
+    ]
+   },
+   "properties": {
+    "kind": "bed",
+    "radius_m": 1.8,
+    "note": "purple planting bed round a tree. Position approximate"
    }
   },
   {

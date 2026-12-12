@@ -189,6 +189,16 @@ cross in an X at it, a north-south path runs between it and the forecourt, and t
 beside the promenade along B). The sample event pin is gone; `event_pins.geojson` keeps one row with no location so
 QGIS still has the name, category and event fields when you add pins.
 
+From the UPH virtual tour: black lamp posts and benches along every garden path (`GARDEN_LAMP_SPACING_M`,
+`GARDEN_BENCH_SPACING_M`), purple planting beds round some trees (`kind` = `bed` in `garden.geojson`; each gets a
+tree), and two gazebo styles (`style` = `thatch` or `shingle` with a red brick base).
+
+**Paddock and E**: OSM draws them as one outline (w661054033). `extra_blocks.geojson` now has both as separate
+blocks, footprints from satellite: Paddock is the long strip along the toll road, E the block between it and the
+Basketball Court. A new property `replaces` on an extra block removes the OSM building with that id, so the old
+outline is gone from the model. (The OSM row for w661054033 stays in `heights.csv` and `buildings.geojson`, which
+come from OSM; edit Paddock's and E's heights in `extra_blocks.geojson`.) Both are 4 floors, an estimate.
+
 **Trees** are now rain trees with a 6.5 m clear trunk, two leaning limbs and a wide flat crown (`TREE_TRUNK_M`),
 planted a little denser (`TREE_SPACING_M` = 10).
 
