@@ -27,9 +27,10 @@ CAMERA_AZIMUTH_DEG = 242      # 242 lines the campus grid up with the iso axes, 
 CAMERA_ELEVATION_DEG = 35.264 # true isometric
 FRAME_MARGIN = 1.08           # 1.0 = campus touches the frame edge
 
-TREE_SPACING_M = 12.0         # average gap between scattered trees; bigger = fewer trees
+TREE_SPACING_M = 10.0         # average gap between scattered trees; bigger = fewer trees
 TREE_SEED = 7                 # change for a different (but repeatable) scatter
 TREE_CLEARANCE_M = 3.0        # keep trees this far from buildings and road edges
+TREE_TRUNK_M = 6.5            # clear trunk height of the rain trees
 
 LABEL_SIZE_M = 9.0            # text height for building labels; single letters (B, D, F) get 1.5x
 LABEL_GAP_M = 8.0             # how far a label floats above its roof
@@ -78,28 +79,46 @@ GRID_ANGLE_DEG = -18.4        # campus grid direction; B wall faces off this gri
 HOPE_IDS = {"w173551666"}
 # neighbouring landmarks outside the campus: labelled in grey so people can orient themselves
 CONTEXT_LABELS = {"w661054040": "Dynaplast", "w173551663": "Menara Matahari"}
-# Building D in detail (from the 12 Dec drone photos and the old isometric map). Positions are in metres on the
-# campus grid, measured from the south-west corner of D's OSM footprint: t runs east (across D), s runs north (along D).
-# D's footprint: main block t 2.9-31.1, s 0-66.9; west bay (entrance side, facing the quad) t 0-2.9, s 29.7-53.4;
+# Building D in detail, from the drone and ground photos (REFERENCE, 12 Dec) and the old isometric map.
+# Positions are in metres on the campus grid, measured from the south-west corner of D's OSM footprint:
+# t runs east (across D), s runs north (along D).
+# D's footprint: main block t 2.9-31.1, s 0-66.9; west bay (facing the quad) t 0-2.9, s 29.7-53.4;
 # east bay t 31.1-37.9, s 31.3-44.9. The walls come from OSM and heights.csv (levels); this adds what sits on them.
 D_DETAIL = {
     "host": "w661054037",
     "roof_pitch_deg": 30,
     "overhang_m": 0.9,
-    # hipped roofs: (t0, t1, s0, s1); ridge runs along the longer side
+    # hipped green roofs: (t0, t1, s0, s1); the ridge runs along the longer side
     "roofs": [(2.9, 31.1, 0.0, 66.9),        # main block
-              (0.0, 17.0, 29.7, 53.4),       # west cross wing over the entrance bay
-              (17.0, 37.9, 31.3, 44.9)],     # east cross wing
-    # corner tower with a spire, at the south end of the west bay
-    "tower": {"t": (-2.0, 8.0), "s": (25.5, 35.5), "above_eave_m": 5.0, "spire_m": 12.0},
-    # arched entrance on the west face (t = 0), facing the quad
-    "entrance": {"s": 44.0, "width_m": 6.5, "height_m": 8.0, "depth_m": 1.6, "frame_m": 1.0, "plaza_m": 12.0},
+              (0.0, 17.0, 29.7, 53.4)],      # cross wing over the west bay
+    # brick tower with a dark shingle spire and twin arched windows, just north of the arch
+    "tower": {"t": (0.0, 8.5), "s": (40.5, 49.0), "above_eave_m": 5.5, "spire_m": 12.0},
+    # big white arch on the west face (t = 0), "With God all things are possible"
+    "entrance": {"s": 35.0, "width_m": 8.0, "height_m": 9.0, "depth_m": 1.2, "frame_m": 1.0},
+    # flat-topped brick stair block on the east side, one storey above the eaves
+    "east_block": {"t": (28.0, 37.9), "s": (31.3, 44.9), "above_eave_m": 3.5},
+    "top_storey_m": 3.8,       # the top floor is white all round
     "cornice_m": 0.7,          # white band under the eaves
-    "windows": {"spacing_m": 3.4, "w": 1.3, "h": 1.9, "sill_m": 1.0, "floor_m": 3.8},
+    "windows": {"spacing_m": 3.6, "w": 1.8, "h": 2.2, "sill_m": 0.9, "floor_m": 3.8, "frame_m": 0.18},
 }
 TRIM_COLOUR = (244, 240, 232)      # white stone trim: cornice, entrance arch
 WINDOW_COLOUR = (72, 84, 92)
 PATH_COLOUR = (190, 128, 108)  # brick pavers on campus footpaths
+# data/garden.geojson (paths, plazas, gazebos, monument, flags, sign walls; editable in QGIS)
+GARDEN_COLOURS = {
+    "paving":      (196, 150, 128),   # forecourt ring
+    "herringbone": (186, 112, 92),    # bazaar plaza
+    "promenade":   (200, 120, 100),   # red pavers with grey bands
+    "wood":        (120, 84, 60),     # gazebo posts and deck
+    "shingle":     (92, 70, 58),      # gazebo roofs
+    "gold":        (210, 176, 104),   # monument columns
+    "bronze":      (70, 62, 54),      # eagle
+    "pebbles":     (240, 238, 232),
+    "sign_black":  (40, 42, 44),
+    "concrete":    (200, 198, 192),
+    "flagpole":    (225, 225, 225),
+}
+FLAG_COLOURS = [(200, 40, 50), (240, 200, 40), (30, 90, 170), (40, 140, 80), (240, 240, 240), (230, 120, 30)]
 COLOURS = {
     "lawn":   (207, 224, 192),
     "track":  (217, 146, 94),
@@ -378,7 +397,8 @@ def _prism(ring, z0, z1):
 
 
 def _detail_d(feats, proj):
-    """Roofs, tower, entrance, cornice and windows for D. Returns footprints of new parts (kept clear of trees)."""
+    """Roofs, tower, entrance, east block, white top storey and windows for D.
+    Returns footprints of new parts (kept clear of trees)."""
     cfg = D_DETAIL
     host = next((o for o in bpy.data.collections["Buildings"].objects if o.get("osm_id") == cfg["host"]), None)
     if not host:
@@ -409,21 +429,25 @@ def _detail_d(feats, proj):
     m_trim, m_win = _mat("trim_white", TRIM_COLOUR), _mat("window_dark", WINDOW_COLOUR)
     o, pitch = cfg["overhang_m"], cfg["roof_pitch_deg"]
     cleared = []
-
-    # cornice: the footprint pushed out a little, as a white band under the roof
-    c = cfg["cornice_m"]
     n = len(ring)
-    out = []
-    for i in range(n):
-        a, b, d = ring[i - 1], ring[i], ring[(i + 1) % n]
-        e1, e2 = (b - a).normalized(), (d - b).normalized()
-        n1, n2 = Vector((e1.y, -e1.x, 0)), Vector((e2.y, -e2.x, 0))
-        m = (n1 + n2)
-        m = m / max(m.length, 1e-6)
-        k = 0.4 / max(m.dot(n1), 0.3)
-        q = b + m * k
-        out.append((q.x, q.y))
-    v, f = _prism(out, eave - c, eave)
+
+    def offset_ring(d):
+        out = []
+        for i in range(n):
+            a_, b_, c_ = ring[i - 1], ring[i], ring[(i + 1) % n]
+            e1, e2 = (b_ - a_).normalized(), (c_ - b_).normalized()
+            n1, n2 = Vector((e1.y, -e1.x, 0)), Vector((e2.y, -e2.x, 0))
+            m = n1 + n2
+            m = m / max(m.length, 1e-6)
+            q = b_ + m * (d / max(m.dot(n1), 0.3))
+            out.append((q.x, q.y))
+        return out
+
+    # white top storey, then a white cornice band under the roof
+    v, f = _prism(offset_ring(0.05), eave - cfg["top_storey_m"], eave)
+    _part("bldg_d_top_storey", v, f, m_trim, host)
+    c = cfg["cornice_m"]
+    v, f = _prism(offset_ring(0.4), eave - c, eave)
     _part("bldg_d_cornice", v, f, m_trim, host)
 
     # hipped roofs
@@ -435,79 +459,279 @@ def _detail_d(feats, proj):
         faces += [tuple(i + k for i in face) for face in f]
     _part("bldg_d_roof", verts, faces, m_roof, host)
 
-    # tower and spire
+    def box(name, t0, t1, s0, s1, z0, z1, mat):
+        base = [P(t0, s0, 0), P(t1, s0, 0), P(t1, s1, 0), P(t0, s1, 0)]
+        v, f = _prism([(p.x, p.y) for p in base], z0, z1)
+        _part(name, v, f, mat, host)
+        return [(p.x, p.y) for p in base]
+
+    # east stair block: brick, flat top, white cap
+    eb = cfg["east_block"]
+    top_e = eave + eb["above_eave_m"]
+    box("bldg_d_east_block", *eb["t"], *eb["s"], 0, top_e, m_wall)
+    box("bldg_d_east_cap", eb["t"][0] - .3, eb["t"][1] + .3, eb["s"][0] - .3, eb["s"][1] + .3, top_e - .5, top_e + .2, m_trim)
+
+    # arch outline in a wall plane: centre c (ground level), along = unit vector across the face, up = z
+    def arch_pts(centre, along, half, height, seg=10):
+        spring = height - half
+        pts = [(-half, 0.0), (half, 0.0), (half, spring)]
+        pts += [(half * math.cos(math.pi * i / seg), spring + half * math.sin(math.pi * i / seg)) for i in range(1, seg)]
+        pts.append((-half, spring))
+        return [centre + along * u + Vector((0, 0, z)) for u, z in pts]
+
+    # tower and spire, with twin arched windows near the top of each face
     tw = cfg["tower"]
     (t0, t1), (s0, s1) = tw["t"], tw["s"]
     top = eave + tw["above_eave_m"]
-    base = [P(t0, s0, 0), P(t1, s0, 0), P(t1, s1, 0), P(t0, s1, 0)]
-    v, f = _prism([(p.x, p.y) for p in base], 0, top)
-    _part("bldg_d_tower", v, f, m_wall, host)
-    v, f = _prism([(p.x, p.y) for p in (P(t0 - .4, s0 - .4, 0), P(t1 + .4, s0 - .4, 0), P(t1 + .4, s1 + .4, 0), P(t0 - .4, s1 + .4, 0))], top - .6, top)
-    _part("bldg_d_tower_band", v, f, m_trim, host)
+    cleared.append(box("bldg_d_tower", t0, t1, s0, s1, 0, top, m_wall))
+    box("bldg_d_tower_band", t0 - .4, t1 + .4, s0 - .4, s1 + .4, top - .6, top, m_trim)
+    box("bldg_d_tower_band_low", t0 - .2, t1 + .2, s0 - .2, s1 + .2, eave - .7, eave, m_trim)
     tc, sc = (t0 + t1) / 2, (s0 + s1) / 2
     v = [P(t0 - .5, s0 - .5, top), P(t1 + .5, s0 - .5, top), P(t1 + .5, s1 + .5, top), P(t0 - .5, s1 + .5, top),
          P(tc, sc, top + tw["spire_m"])]
     _part("bldg_d_spire", v, [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (3, 2, 1, 0)], m_spire, host)
-    cleared.append([(p.x, p.y) for p in base])
+    verts, faces = [], []
+    zw = top - 4.6
+    faces_def = [(P(t0, sc, 0) - vt * .06, vs, ), (P(t1, sc, 0) + vt * .06, -vs), (P(tc, s0, 0) - vs * .06, -vt), (P(tc, s1, 0) + vs * .06, vt)]
+    for centre, along in faces_def:
+        for side in (-1, 1):
+            cc = centre + along * (side * 1.15)
+            for half, h, mat_i, push in ((0.9, 3.2, 0, 0.0), (0.6, 2.8, 1, 0.03)):
+                pts = arch_pts(cc + Vector((0, 0, zw - (0.2 if mat_i == 0 else 0))), along, half, h)
+                outward = (cc - P(tc, sc, 0))
+                outward.z = 0
+                outward.normalize()
+                pts = [p + outward * push for p in pts]
+                k = len(verts)
+                verts += pts
+                faces.append((tuple(range(k, k + len(pts))), mat_i))
+    me_w = bpy.data.meshes.new("bldg_d_tower_windows")
+    me_w.from_pydata([tuple(p) for p in verts], [], [f for f, _ in faces])
+    me_w.materials.append(m_trim)
+    me_w.materials.append(m_win)
+    for poly, (_, mi) in zip(me_w.polygons, faces):
+        poly.material_index = mi
+    ob = bpy.data.objects.new("bldg_d_tower_windows", me_w)
+    _col("Building details").objects.link(ob)
+    ob.parent = host
 
-    # arched entrance: white frame standing out of the west face, dark arch opening on its front
+    # arched entrance: white frame standing out of the west face, dark opening on its front
     en = cfg["entrance"]
     sm, hw, h, fr, dp = en["s"], en["width_m"] / 2, en["height_m"], en["frame_m"], en["depth_m"]
-
-    def arch(half, height, seg=10):
-        spring = height - half
-        pts = [(sm - half, 0.0), (sm + half, 0.0), (sm + half, spring)]
-        pts += [(sm + half * math.cos(math.pi * i / seg), spring + half * math.sin(math.pi * i / seg)) for i in range(1, seg)]
-        pts.append((sm - half, spring))
-        return pts
-
-    outer = arch(hw + fr, h + fr)
+    outer = arch_pts(P(0.0, sm, 0), vs, hw + fr, h + fr)
     k = len(outer)
-    v = [P(0.0, s_, z_) for s_, z_ in outer] + [P(-dp, s_, z_) for s_, z_ in outer]
+    v = outer + [p - vt * dp for p in outer]
     f = [tuple(range(k)), tuple(range(2 * k - 1, k - 1, -1))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)]
     _part("bldg_d_entrance", v, f, m_trim, host)
-    inner = arch(hw, h)
-    v = [P(-dp - 0.04, s_, z_ + 0.02) for s_, z_ in inner]
-    _part("bldg_d_entrance_door", v, [tuple(range(len(inner) - 1, -1, -1))], m_win, host)
-    pz = en.get("plaza_m", 12.0)   # keep trees off the approach to the arch
-    cleared.append([(p.x, p.y) for p in (P(-dp - pz, sm - hw - fr, 0), P(0, sm - hw - fr, 0), P(0, sm + hw + fr, 0), P(-dp - pz, sm + hw + fr, 0))])
+    inner = arch_pts(P(-dp - 0.04, sm, 0.02), vs, hw, h)
+    _part("bldg_d_entrance_door", inner, [tuple(range(len(inner) - 1, -1, -1))], m_win, host)
+    cleared.append([(p.x, p.y) for p in (P(-dp, sm - hw - fr, 0), P(0, sm - hw - fr, 0), P(0, sm + hw + fr, 0), P(-dp, sm + hw + fr, 0))])
 
-    # window rows on every wall long enough to hold them
+    # white-framed window rows on every wall long enough to hold them
     w = cfg["windows"]
     floors = max(1, round(eave / w["floor_m"]))
-    verts, faces = [], []
+    verts, faces, mats = [], [], []
     for i in range(n):
-        a, b = ring[i], ring[(i + 1) % n]
-        edge = b - a
+        a_, b_ = ring[i], ring[(i + 1) % n]
+        edge = b_ - a_
         L = edge.length
         cnt = int((L - 1.5) // w["spacing_m"])
         if cnt < 1:
             continue
         e = edge / L
-        nrm = Vector((e.y, -e.x, 0)) * 0.06          # outward (ring is counter-clockwise)
+        out_n = Vector((e.y, -e.x, 0))          # outward (ring is counter-clockwise)
         start = (L - (cnt - 1) * w["spacing_m"]) / 2
         for fl in range(floors):
             z0 = fl * w["floor_m"] + w["sill_m"]
             for j in range(cnt):
-                mid = a + e * (start + j * w["spacing_m"]) + nrm
-                p0, p1 = mid - e * (w["w"] / 2), mid + e * (w["w"] / 2)
-                kk = len(verts)
-                verts += [Vector((p0.x, p0.y, z0)), Vector((p1.x, p1.y, z0)),
-                          Vector((p1.x, p1.y, z0 + w["h"])), Vector((p0.x, p0.y, z0 + w["h"]))]
-                faces.append((kk, kk + 1, kk + 2, kk + 3))
+                mid = a_ + e * (start + j * w["spacing_m"])
+                for grow, push, mi in ((w["frame_m"], 0.08, 0), (0.0, 0.11, 1)):
+                    p0 = mid - e * (w["w"] / 2 + grow) + out_n * push
+                    p1 = mid + e * (w["w"] / 2 + grow) + out_n * push
+                    kk = len(verts)
+                    verts += [Vector((p0.x, p0.y, z0 - grow)), Vector((p1.x, p1.y, z0 - grow)),
+                              Vector((p1.x, p1.y, z0 + w["h"] + grow)), Vector((p0.x, p0.y, z0 + w["h"] + grow))]
+                    faces.append((kk, kk + 1, kk + 2, kk + 3))
+                    mats.append(mi)
     if faces:
-        _part("bldg_d_windows", verts, faces, m_win, host)
+        me_w = bpy.data.meshes.new("bldg_d_windows")
+        me_w.from_pydata([tuple(p) for p in verts], [], faces)
+        me_w.materials.append(m_trim)
+        me_w.materials.append(m_win)
+        for poly, mi in zip(me_w.polygons, mats):
+            poly.material_index = mi
+        ob = bpy.data.objects.new("bldg_d_windows", me_w)
+        _col("Building details").objects.link(ob)
+        ob.parent = host
 
     ridge = eave + (cfg["roofs"][0][1] - cfg["roofs"][0][0]) / 2 * math.tan(math.radians(pitch))
     host["detail_top"] = ridge
     return cleared
+
+# ------------------------------------------------------------------ garden layer
+
+def _garden(proj, data_dir):
+    """Paths, plazas, gazebos, monument, flags and sign walls from data/garden.geojson.
+    Returns (rings, segments) for the tree scatter to keep clear of."""
+    path = os.path.join(data_dir, "garden.geojson")
+    if not os.path.exists(path):
+        return [], []
+    with open(path, encoding="utf-8") as f:
+        fc = json.load(f)
+    col = _col("Garden")
+    for ob in list(col.objects):
+        bpy.data.objects.remove(ob, do_unlink=True)
+    M = {k: _mat("garden_" + k, v) for k, v in GARDEN_COLOURS.items()}
+    M["path"] = _mat("path_brick", PATH_COLOUR)
+    M["lawn"] = _mat("lawn", COLOURS["lawn"])
+    rings, segs = [], []
+    counts = {}
+
+    def add(name, verts, faces, mats, face_mats=None):
+        counts[name] = counts.get(name, 0) + 1
+        me = bpy.data.meshes.new(name)
+        me.from_pydata([tuple(v) for v in verts], [], faces)
+        me.validate()
+        for m in mats:
+            me.materials.append(m)
+        if face_mats:
+            for poly, mi in zip(me.polygons, face_mats):
+                poly.material_index = mi
+        ob = bpy.data.objects.new(f"garden_{name}_{counts[name]:02d}", me)
+        col.objects.link(ob)
+        return ob
+
+    def flat(ring, z):
+        if _ring_area(ring) < 0:
+            ring = ring[::-1]
+        return [(x, y, z) for x, y in ring], [tuple(range(len(ring)))]
+
+    def ribbon(pts, w, z):
+        verts, faces = [], []
+        for i, (a, b) in enumerate(zip(pts, pts[1:])):
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            L = math.hypot(dx, dy) or 1
+            nx, ny = -dy / L * w / 2, dx / L * w / 2
+            k = len(verts)
+            verts += [(a[0] + nx, a[1] + ny, z), (a[0] - nx, a[1] - ny, z), (b[0] - nx, b[1] - ny, z), (b[0] + nx, b[1] + ny, z)]
+            faces.append((k, k + 1, k + 2, k + 3))
+        for p in pts:                      # round joints
+            k = len(verts)
+            verts += [(p[0] + w / 2 * math.cos(math.tau * j / 8), p[1] + w / 2 * math.sin(math.tau * j / 8), z) for j in range(8)]
+            faces.append(tuple(range(k, k + 8)))
+        return verts, faces
+
+    def cuboid(cx, cy, sx, sy, z0, z1, rot=0.0):
+        c, s_ = math.cos(rot), math.sin(rot)
+        ring = [(cx + c * x - s_ * y, cy + s_ * x + c * y) for x, y in ((-sx / 2, -sy / 2), (sx / 2, -sy / 2), (sx / 2, sy / 2), (-sx / 2, sy / 2))]
+        return _prism(ring, z0, z1)
+
+    def merge(parts):
+        verts, faces, fm = [], [], []
+        for (v, f), mi in parts:
+            k = len(verts)
+            verts += list(v)
+            faces += [tuple(i + k for i in face) for face in f]
+            fm += [mi] * len(f)
+        return verts, faces, fm
+
+    rot = math.radians(GRID_ANGLE_DEG)
+    for feat in fc.get("features", []):
+        g = feat.get("geometry") or {}
+        pr = feat.get("properties") or {}
+        kind = pr.get("kind", "")
+        if g.get("type") == "Polygon":
+            ring = [proj(lon, lat) for lon, lat in g["coordinates"][0]]
+            if ring[0] == ring[-1]:
+                ring = ring[:-1]
+            if kind == "plaza":
+                v, f = flat(ring, 0.15)
+                add("plaza", v, f, [M.get(pr.get("surface", "paving"), M["paving"])])
+                rings.append(ring)
+            elif kind == "lawn":
+                v, f = flat(ring, 0.17)
+                add("lawn", v, f, [M["lawn"]])
+        elif g.get("type") == "LineString":
+            pts = [proj(lon, lat) for lon, lat in g["coordinates"]]
+            if kind == "path":
+                w = float(pr.get("width_m") or 2.5)
+                v, f = ribbon(pts, w, 0.16)
+                add("path", v, f, [M["path"]])
+                segs += [(a, b, w) for a, b in zip(pts, pts[1:])]
+            elif kind == "sign_wall":
+                h = float(pr.get("height_m") or 1.2)
+                parts = []
+                for a, b in zip(pts, pts[1:]):
+                    dx, dy = b[0] - a[0], b[1] - a[1]
+                    L = math.hypot(dx, dy) or 1
+                    nx, ny = -dy / L * 0.15, dx / L * 0.15
+                    parts.append((_prism([(a[0] + nx, a[1] + ny), (a[0] - nx, a[1] - ny), (b[0] - nx, b[1] - ny), (b[0] + nx, b[1] + ny)], 0, h), 0))
+                if pr.get("colour") == "concrete":      # brick piers at the ends
+                    for p in (pts[0], pts[-1]):
+                        parts.append((cuboid(p[0], p[1], 0.9, 0.9, 0, h + 0.3, rot), 1))
+                v, f, fm = merge(parts)
+                add("sign_wall", v, f, [M["concrete" if pr.get("colour") == "concrete" else "sign_black"], _mat("brick_green_wall", LOOKS["brick_green"][0])], fm)
+                segs += [(a, b, 1.0) for a, b in zip(pts, pts[1:])]
+            elif kind == "flagpoles":
+                cnt = int(pr.get("count") or 8)
+                h = float(pr.get("height_m") or 9)
+                lens = [math.dist(a, b) for a, b in zip(pts, pts[1:])]
+                total = sum(lens) or 1
+                parts = []
+                for i in range(cnt):           # evenly along the line
+                    d = total * i / max(cnt - 1, 1)
+                    j = 0
+                    while j < len(lens) - 1 and d > lens[j]:
+                        d -= lens[j]
+                        j += 1
+                    t = d / (lens[j] or 1)
+                    a, b = pts[j], pts[j + 1]
+                    x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+                    parts.append((cuboid(x, y, 0.15, 0.15, 0, h), 0))
+                    parts.append((cuboid(x + 0.9, y, 1.6, 0.05, h - 1.2, h - 0.2), 1 + i % len(FLAG_COLOURS)))
+                v, f, fm = merge(parts)
+                mats = [M["flagpole"]] + [_mat(f"flag_{i}", c) for i, c in enumerate(FLAG_COLOURS)]
+                add("flagpoles", v, f, mats, fm)
+                segs += [(a, b, 1.0) for a, b in zip(pts, pts[1:])]
+        elif g.get("type") == "Point":
+            x, y = proj(*g["coordinates"])
+            if kind == "gazebo":
+                sz = float(pr.get("size_m") or 4.5)
+                parts = [(cuboid(x, y, sz + 1.2, sz + 1.2, 0, 0.45, rot), 0)]
+                for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                    c, s_ = math.cos(rot), math.sin(rot)
+                    px, py = dx * sz / 2 * 0.85, dy * sz / 2 * 0.85
+                    parts.append((cuboid(x + c * px - s_ * py, y + s_ * px + c * py, 0.25, 0.25, 0.45, 2.9, rot), 0))
+                # pyramid roof
+                ring = []
+                for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                    c, s_ = math.cos(rot), math.sin(rot)
+                    px, py = dx * (sz / 2 + 0.8), dy * (sz / 2 + 0.8)
+                    ring.append((x + c * px - s_ * py, y + s_ * px + c * py, 2.9))
+                parts.append(((ring + [(x, y, 5.0)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (3, 2, 1, 0)]), 1))
+                v, f, fm = merge(parts)
+                add("gazebo", v, f, [M["wood"], M["shingle"]], fm)
+                h_ = sz / 2 + 1.0
+                rings.append([(x - h_, y - h_), (x + h_, y - h_), (x + h_, y + h_), (x - h_, y + h_)])
+            elif kind == "monument":
+                parts = [((flat([(x + 2.6 * math.cos(math.tau * i / 10), y + 2.2 * math.sin(math.tau * i / 10)) for i in range(10)], 0.18)), 0)]
+                parts.append((cuboid(x, y, 1.3, 1.3, 0, 4.2, rot), 1))
+                for i, (ox, oy, h) in enumerate(((-0.8, -0.8, 1.6), (0.0, -0.9, 2.1), (0.8, -0.7, 1.4), (0.9, 0.2, 1.9), (0.7, 0.9, 1.5), (-0.1, 0.95, 2.2), (-0.9, 0.6, 1.7), (-0.95, -0.1, 1.3))):
+                    parts.append((cuboid(x + ox, y + oy, 0.45, 0.45, 0, h, rot), 2))
+                parts.append(((
+                    [(x - 1.6, y, 4.6), (x + 1.6, y, 4.6), (x, y + 0.5, 4.3), (x, y - 0.5, 4.3), (x, y, 5.4)],
+                    [(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (0, 3, 1, 2)]), 3))     # eagle with spread wings
+                v, f, fm = merge(parts)
+                add("monument", v, f, [M["pebbles"], _mat("brick_green_wall", LOOKS["brick_green"][0]), M["gold"], M["bronze"]], fm)
+                rings.append([(x - 3, y - 3), (x + 3, y - 3), (x + 3, y + 3), (x - 3, y + 3)])
+    return rings, segs
 
 
 def _ring_area(r):
     return sum(r[i][0] * r[(i + 1) % len(r)][1] - r[(i + 1) % len(r)][0] * r[i][1] for i in range(len(r))) / 2
 
 
-def _trees(feats, proj, extra_rings=()):
+def _trees(feats, proj, extra_rings=(), extra_segs=()):
     c_trees = _col("Trees")
     for ob in list(c_trees.objects):
         bpy.data.objects.remove(ob, do_unlink=True)
@@ -537,6 +761,8 @@ def _trees(feats, proj, extra_rings=()):
         foot.append((r, _bbox(r)))
         for i in range(len(r)):
             segs.add(r[i], r[(i + 1) % len(r)], TREE_CLEARANCE_M)
+    for a, b, w in extra_segs:              # garden paths, walls, flags: trunks may stand close, crowns overhang
+        segs.add(a, b, w / 2 + 1.5)
     for coll, key in ((feats["roads"], "width_m"), (feats["paths"], "width_m")):
         for r in coll:
             pts = [proj(*p) for p in r["coords"]]
@@ -549,19 +775,24 @@ def _trees(feats, proj, extra_rings=()):
     # two crown shapes so the scatter doesn't look stamped
     meshes = []
     # rain trees: tall trunk, wide flattened canopy (the quad is shaded by these)
-    for i, (crown_col, r) in enumerate((("crown_a", 6.5), ("crown_b", 5.2))):
+    # (photos: trunks fork low and lean, canopies sit 8-14 m up and spread wide)
+    for i, (crown_col, r) in enumerate((("crown_a", 6.8), ("crown_b", 5.6))):
         bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.5, radius2=0.35, depth=5.5,
-                              matrix=Matrix.Translation((0, 0, 2.75)))
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.55, radius2=0.3, depth=TREE_TRUNK_M,
+                              matrix=Matrix.Translation((0, 0, TREE_TRUNK_M / 2)))
+        for lean in (-1, 1):                  # two leaning limbs up into the crown
+            bmesh.ops.create_cone(bm, cap_ends=True, segments=5, radius1=0.3, radius2=0.18, depth=r * 0.9,
+                                  matrix=Matrix.Translation((lean * r * 0.22, 0, TREE_TRUNK_M + r * 0.25))
+                                  @ Matrix.Rotation(math.radians(32 * lean), 4, "Y"))
         bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r,
-                                   matrix=Matrix.Translation((0, 0, 5.5 + r * 0.3)) @ Matrix.Diagonal((1, 1, 0.42, 1)))
+                                   matrix=Matrix.Translation((0, 0, TREE_TRUNK_M + r * 0.55)) @ Matrix.Diagonal((1, 1, 0.34, 1)))
         me = bpy.data.meshes.new(f"tree_{i}")
         bm.to_mesh(me)
         bm.free()
         me.materials.append(_mat("trunk", COLOURS["trunk"]))
         me.materials.append(_mat(crown_col, COLOURS[crown_col]))
         for p in me.polygons:
-            p.material_index = 1 if p.center.z > 5.0 else 0
+            p.material_index = 1 if p.center.z > TREE_TRUNK_M + 0.6 else 0
         meshes.append(me)
 
     rnd = random.Random(TREE_SEED)
@@ -772,15 +1003,16 @@ def dress(feats, proj, cam_iso, cam_top, target, data_dir):
     extra = _extra_blocks(proj, data_dir)
     _style_buildings()
     extra += _detail_d(feats, proj)
+    g_rings, g_segs = _garden(proj, data_dir)
     _lawn()
     _paths()
     _pool()
-    n_trees = _trees(feats, proj, extra)
+    n_trees = _trees(feats, proj, extra + g_rings, g_segs)
     _frame_cameras(feats, proj, cam_iso, cam_top, target)
     _labels(cam_iso)
     n_pins = _pins(proj, data_dir)
     _render_settings()
-    print(f"dressed: {len(extra)} extra blocks, {n_trees} trees, {n_pins} event pins")
+    print(f"dressed: {len(extra)} extra blocks, {len(g_rings)} garden areas, {len(g_segs)} garden segments, {n_trees} trees, {n_pins} event pins")
 
 
 def orient_labels(cam):

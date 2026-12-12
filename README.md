@@ -157,14 +157,35 @@ save a copy under the event's name, and add stages, tents and arrows in a new co
 The .blend was saved with Blender 5.3. If the office computer runs an older Blender and the file won't open
 cleanly, rebuild it there from the script (section 3); the script uses long-standing API.
 
-### Update 12 Dec 2026 (v5): building D in detail
+### Update 12 Dec 2026 (v5): building D in detail, garden layer, rain trees
 
-D is now modelled in detail rather than as a flat box (`D_DETAIL` in `dress_campus.py`), after the drone photos and the old
-isometric map: green hipped roofs over the main block and both cross wings, a white cornice, window rows on every
-floor, the brick corner tower with its dark spire at the south end of the west bay, and the white arched entrance
-facing the quad. The parts are children of D's building object (collection "Building details"), so clicking D in
-the web viewer selects all of it. The old spire block was taken out of `extra_blocks.geojson`.
+Checked against the REFERENCE photos (6 drone shots, the D aerial and facade photos, 31 garden photos) and
+Esri satellite imagery.
+
+**Building D** is now modelled in detail (`D_DETAIL` in `dress_campus.py`): green hipped roofs over the main block and
+the west cross wing, a white top storey and cornice, white-framed windows on every floor, the brick tower with twin
+arched windows and a dark shingle spire just north of the big white arch on the west face, and the flat-topped brick
+stair block on the east side. The parts are children of D's building object (collection "Building details"), so
+clicking D in the web viewer selects all of it. The old spire block was taken out of `extra_blocks.geojson`.
 Positions are in metres on the campus grid from D's south-west corner; the comment above `D_DETAIL` explains them.
+
+**New layer `data/garden.geojson`** (opens in QGIS like the others; collection "Garden" in Blender). Each feature
+has a `kind`:
+- `path` (line, `width_m`): brick-paver garden paths
+- `plaza` (polygon, `surface`: paving, herringbone or promenade): D's forecourt ring, the bazaar plaza, the red
+  promenade along B's east side
+- `lawn` (polygon): the round lawn in the forecourt
+- `gazebo` (point, `size_m`), `monument` (point: the eagle monument)
+- `flagpoles` (line, `count`, `height_m`): poles spread evenly along the line
+- `sign_wall` (line, `height_m`, optional `colour`: concrete): the Proverbs 3:5 wall, the UPH sign
+
+The forecourt in front of D's arch is placed from satellite. The rest of the garden (path routes, gazebos,
+monument, bazaar plaza) is laid out from the ground photos, because the tree canopy hides it on satellite.
+Every feature has a `note`; "Position approximate" means move it in QGIS if it's off, then rebuild.
+Trees keep clear of everything in this layer.
+
+**Trees** are now rain trees with a 6.5 m clear trunk, two leaning limbs and a wide flat crown (`TREE_TRUNK_M`),
+planted a little denser (`TREE_SPACING_M` = 10).
 
 ## 4. QGIS (3.28 or newer) and Qgis2threejs
 
