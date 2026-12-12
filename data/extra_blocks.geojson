@@ -1,0 +1,120 @@
+{
+ "type": "FeatureCollection",
+ "name": "extra_blocks",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       106.611823,
+       -6.22831549
+      ],
+      [
+       106.61233747,
+       -6.22848676
+      ],
+      [
+       106.61239452,
+       -6.22831514
+      ],
+      [
+       106.61188005,
+       -6.22814386
+      ],
+      [
+       106.611823,
+       -6.22831549
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "x_8floor",
+    "name": "Annex",
+    "height_m": 30.4,
+    "roof_peak_m": null,
+    "style": "brick_white",
+    "note": "confirmed 12 Dec: Annex Building, 8 floors, north of the pool"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       106.61186757,
+       -6.22901936
+      ],
+      [
+       106.61194475,
+       -6.22904505
+      ],
+      [
+       106.61197042,
+       -6.22896782
+      ],
+      [
+       106.61189325,
+       -6.22894213
+      ],
+      [
+       106.61186757,
+       -6.22901936
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "x_d_spire",
+    "name": "",
+    "height_m": 26,
+    "roof_peak_m": 37,
+    "style": "brick_spire",
+    "note": "D's brick tower with spire, west facade over the arched entrance. From drone photos, height estimated"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       106.61339695,
+       -6.22876907
+      ],
+      [
+       106.61388575,
+       -6.22890015
+      ],
+      [
+       106.61396527,
+       -6.22860314
+      ],
+      [
+       106.61347647,
+       -6.22847206
+      ],
+      [
+       106.61339695,
+       -6.22876907
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "x_red_roofs",
+    "name": "",
+    "height_m": 7,
+    "roof_peak_m": 11,
+    "style": "red_roof",
+    "note": "Red-roofed low buildings north of the dormitory. Not in OSM. Footprint rough, from satellite"
+   }
+  }
+ ]
+}

@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "name": "event_pins", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [106.6118498, -6.2289845]}, "properties": {"name": "Contoh pin (hapus)", "category": "info", "event": "", "note": "Sample pin, delete me"}}]}

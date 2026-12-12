@@ -1,0 +1,7 @@
+*.blend1
+*.blend@
+__pycache__/
+*.pyc
+output/angles/
+.DS_Store
+Thumbs.db

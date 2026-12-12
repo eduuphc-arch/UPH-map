@@ -1,0 +1,168 @@
+# UPH Karawaci 3D campus map
+
+Built from your OpenStreetMap export (`data/map.osm`). One data folder feeds two outputs:
+a Blender scene for print and screen renders, and a QGIS project for the interactive web map.
+
+```
+campus-3d-map/
+  data/      map.osm, heights.csv, the GeoJSON layers and their QGIS styles (.qml)
+  scripts/   campus_osm.py, build_campus_blender.py, dress_campus.py, make_qgis_project.py
+  output/    campus.blend, campus.glb, preview_iso.png, preview_top.png
+  qgis/      campus.qgs
+```
+
+Keep the folders together. The Blender script and the QGIS project find the data by relative path.
+
+## What is real and what is estimated
+
+- Footprints, roads, the track, the pitch, parking and the campus boundary come straight from OSM.
+- 13 buildings sit inside the campus boundary. Only 2 have a real height in OSM (13 and 11 floors).
+  The other 11 are estimates: 4 floors for `building=university`, 8 for the dormitory, 3 for the sports hall,
+  at 3.8 m per floor. `heights.csv` marks each one in the `height_source` column.
+- OSM does not name the UPH buildings (B, C, D, E/UPH College, F, G, HOPE and so on), and has no toilets,
+  first aid or security points. Those come from you (see "Filling the gaps").
+- Towers outside campus (Menara Matahari, U Residence and others) are capped at 60 m in Blender so they don't
+  hide the campus. Change `CONTEXT_HEIGHT_CAP_M` in the Blender script to show them full height.
+
+## 1. Fix heights and names: `data/heights.csv`
+
+Open it in Excel or Google Sheets. Campus buildings are listed first. For any row, fill in either
+`levels` (floors) or `height_m`, and optionally a `name` such as "Building C". Save as CSV.
+Your values beat OSM and the estimates. Check floor counts against your drone footage and Google Earth's 3D view,
+or ask facilities staff.
+
+## 2. Regenerate the layers (Python 3, no extra packages)
+
+```
+cd scripts
+python campus_osm.py ../data/map.osm ../data
+```
+
+This rewrites the GeoJSON layers and keeps your edits in `heights.csv`.
+If you download a fresh `map.osm` later, run the same command.
+
+## 3. Blender (tested with Blender 5.3; should work on 4.2 or newer)
+
+Either open `output/campus.blend` as it is, or rebuild it:
+
+- In Blender: Scripting tab, Open `scripts/build_campus_blender.py`, Run Script.
+  Note: it clears the open scene first, so run it in a new file.
+- Or from a terminal:
+
+```
+blender -b -P scripts/build_campus_blender.py -- data/map.osm output data/heights.csv
+```
+
+It saves `campus.blend` and `campus.glb` and renders two previews.
+Colours, camera angle and render size are in the `SETTINGS` block at the top of the script.
+The scene has collections for Ground, Areas, Roads, Paths, Buildings, Context buildings and Trees,
+and two cameras: `Cam_Iso` (isometric) and `Cam_Top` (plan view). Every building object is named with its OSM id,
+so you can find it in `heights.csv`.
+
+Blosm is still useful on top of this if you want terrain or a satellite ground image: import those with Blosm
+into the same file and leave its buildings off, since the script already made them.
+
+`campus.glb` opens in any glTF viewer and works with `<model-viewer>` on a web page.
+
+## Styling pass (dress_campus.py) - added 12 Dec 2026
+
+`build_campus_blender.py` now calls `scripts/dress_campus.py` before it saves, so every rebuild comes out styled:
+
+- Building names come from the `name` column in `heights.csv`. Matched so far from the old isometric map and the
+  satellite view: B, D, F, G. Chapel, MYC, Basketball Court, Futsal Court, Grandstand, Dormitory.
+  Rows marked "check:" in the `note` column are matches to confirm on site (especially G. Chapel vs MYC).
+  Still unnamed: the long block along the toll road (w661054033), the octagonal 11-floor tower (w173551665)
+  and its annex (w661054039).
+- The pool block (w661054038) is set to 1 floor because the pool is open-air on the satellite view; a pool surface
+  sits on it. Move or resize the pool with `POOL` in the script.
+- Colours by type: academic (cream), sports (light teal), residential (sand), surroundings (pale grey).
+  Campus grounds are lawn; the track is terracotta.
+- About 600 low-poly trees are scattered over the lawn (OSM has none here), clear of buildings, roads, parking and the track.
+  `TREE_SPACING_M` and `TREE_SEED` control density and layout.
+- Labels (collection "Labels") float above each named building and face whichever camera renders.
+  `LABEL_SKIP` hides a name from the render without deleting it (Grandstand is hidden because it crowds Futsal Court).
+  Labels are left out of `campus.glb`; a web viewer draws its own.
+- Event pins from `data/event_pins.geojson` appear in collection "Event pins", coloured by category.
+  The sample pin is still there; delete it in the GeoJSON (or QGIS) and rebuild.
+- `Cam_Iso` is framed on the campus at azimuth 242, which lines the campus grid up with the isometric axes and puts
+  the entrance bottom-left, like the old map. `Cam_Top` is a north-up plan.
+- Renders: `preview_iso.png` 3840x2160 and `preview_top.png` 2400x1800, transparent background, Workbench engine.
+- Towers outside the campus are now capped at 30 m (`CONTEXT_HEIGHT_CAP_M`) so they don't hide B.
+
+### Update 12 Dec 2026 (afternoon): drone photos
+
+Checked against six drone shots and two ground photos (D:\[EDUTECH PILOT PROJECTS]\DENAH KAMPUS UPH\REFERENCE),
+with the satellite view aligned to the model to about 2-3 m.
+
+- Confirmed: D (brick, green hipped roof, spire, arched entrance facing the quad), F (13-floor teal glass tower,
+  terracotta frame), Grandstand, Futsal Court, Dormitory (now 9 floors), Basketball Court (now a 10 m hall).
+- G. Chapel is most likely the tall white box at the west end of the toll-road row (now 26 m). G. Chapel vs MYC still to confirm.
+- The pool is at ground level with bleachers; the pool block is now a 0.6 m deck.
+- Buildings are coloured after their real materials (`LOOKS` and `LOOK_BY_ID` in dress_campus.py).
+- New layer `data/extra_blocks.geojson` for masses OSM doesn't have. It opens in QGIS like the other layers
+  (add it as a vector layer). Properties: `height_m`, optional `min_height_m`, optional `roof_peak_m` (pyramid/hipped roof),
+  `style` (a key from `LOOKS`), `name` (gives it a label), `note`. Currently:
+  - the 8-floor white/brick block north of the pool (unnamed: what is it called?)
+  - D's spire tower over the arched entrance
+  - the red-roofed low buildings north of the dormitory (rough footprint)
+- Not modelled yet: the blue court beside the red-roofed buildings, the glass canopies around the Basketball Court,
+  B (no photos of it yet; HOPE is its round west wing).
+
+### Update 12 Dec 2026 (v4): names, garden photos, any camera angle
+
+- Names confirmed: A (octagon tower + square, in front of B), B (HOPE = curved glass west wing, now drawn in teal glass),
+  C (Grand Chapel on floors 6-7), D, F, Paddock (long block along the toll road), Annex (8 floors, north of the pool).
+  Neighbouring landmarks Dynaplast and Menara Matahari get grey labels (`CONTEXT_LABELS`).
+  Menara Matahari is still cut at 30 m (`CONTEXT_HEIGHT_CAP_M`); its real height is about 160 m.
+- B is beige concrete, as in the ground photos. Trees are now wide rain trees (`TREE_SPACING_M` = 12).
+  Campus footpaths are brick (`PATH_COLOUR`); OSM only has two of them, so most garden paths are still missing.
+
+Any angle, in the Blender window:
+- `Camera_Orbit` (the circle at the campus centre) holds `Cam_Iso`. Select it and rotate on Z (R Z) to spin the view,
+  on X (R X) to tilt it. Labels follow the camera on their own (Copy Rotation constraint), so no script is needed.
+- Numpad 0 looks through the camera. F12 renders.
+- Before rendering from `Cam_Top`, point the labels at it: in the Python console run
+  `import sys; sys.path.insert(0, bpy.path.abspath("//../scripts")); import dress_campus; dress_campus.orient_labels(bpy.data.objects["Cam_Top"])`.
+
+Any angle, in a batch from the command line (the .blend is not changed):
+```
+blender -b output/campus.blend -P scripts/render_angles.py -- 242 152 62 332
+blender -b output/campus.blend -P scripts/render_angles.py -- 200 el=55
+```
+Azimuth = where the camera stands (0 north, 90 east, 180 south, 270 west); `el=` sets the elevation
+(35.264 isometric, 90 plan). Renders go to `output/angles/`.
+
+Working in the .blend by hand: anything you change by hand is lost when you re-run the build script, so put
+lasting changes (names, floors) in `heights.csv` or the script settings. For one-off event maps, open `campus.blend`,
+save a copy under the event's name, and add stages, tents and arrows in a new collection there.
+
+The .blend was saved with Blender 5.3. If the office computer runs an older Blender and the file won't open
+cleanly, rebuild it there from the script (section 3); the script uses long-standing API.
+
+## 4. QGIS (3.28 or newer) and Qgis2threejs
+
+1. Open `qgis/campus.qgs`. The layers are already styled in Edutech teal and gold, in UTM 48S (metres).
+2. Add event points to "Event pins": toggle editing, Add Point Feature, fill `name`, `category`
+   (toilet, first_aid, security, stage, registration, info) and `event`. Delete the sample pin.
+3. Install Qgis2threejs: Plugins > Manage and Install Plugins > search "Qgis2threejs".
+4. Web > Qgis2threejs Exporter. In the layer panel tick Buildings, Areas, Roads and Event pins.
+5. Buildings layer properties: Type "Extruded", Height = field `height_m`. Colour from the layer style.
+   Tick "Attributes" so a click shows the building name.
+6. Event pins: Type "Point" or "Icon", tick "Attributes" and add a label from `name`.
+7. File > Export to Web. Template "Mobile" works best on phones (3DViewer is the desktop option).
+   Export to a new folder.
+8. That folder is a static site. Drag it into Netlify, or push it to your GitHub repo as usual.
+
+The project was written by a script and checked as valid XML, but QGIS isn't available on this machine, so it
+hasn't been opened in QGIS itself. If a layer shows a red warning, right click > Repair Data Source and point it at
+the file in `data/`. Each layer's style also lives in a `.qml` file next to it, which QGIS loads on its own.
+
+To rebuild the QGIS project after re-running step 2: `python scripts/make_qgis_project.py data qgis`.
+It won't overwrite your event pins.
+
+## Filling the gaps without a site walk
+
+- Building names and floors: drone footage, Google Earth 3D, the UPH campus map pages, facilities staff.
+- Toilets, first aid, security, entrances: ask the event organiser or building management, then add them as event pins.
+- Do not trace from Google Earth into OpenStreetMap itself (its licence doesn't allow it).
+  Using it to check your own local files is fine.
