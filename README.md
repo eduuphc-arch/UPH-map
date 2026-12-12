@@ -250,3 +250,13 @@ It won't overwrite your event pins.
   the car park.
 - The eagle monument and both gazebos are at the positions marked on the sketch.
 - The big herringbone field in front of B is the Bazaar area (photo 123528).
+
+### Building D proportions and the Proverbs wall (12 Dec)
+
+- D's west bay (the part that sticks out 2.8 m) now has the tower at its north end, standing slightly proud of the
+  facade from the ground up and rising two storeys above the eaves to a 13 m spire. The arch sits just south of
+  the tower under a small hip roof. Roof pitch lowered to 24°, the east block raised to about ridge height, and
+  the windows are fewer and wider, with tall ones on the ground floor (drone and ground photos of the front).
+- The Proverbs 3:5 wall now starts ("Trust in...") south-east of the forecourt circle near D's south-west corner
+  and curves round the circle's south side, facing the garden. The flags stand in an arc on the lawn behind it.
+  A lawn strip covers the north edge of the OSM car park outline, which reaches too far north there.

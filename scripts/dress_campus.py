@@ -86,20 +86,22 @@ CONTEXT_LABELS = {"w661054040": "Dynaplast", "w173551663": "Menara Matahari"}
 # east bay t 31.1-37.9, s 31.3-44.9. The walls come from OSM and heights.csv (levels); this adds what sits on them.
 D_DETAIL = {
     "host": "w661054037",
-    "roof_pitch_deg": 30,
+    "roof_pitch_deg": 24,       # low green hips (drone photos)
     "overhang_m": 0.9,
     # hipped green roofs: (t0, t1, s0, s1); the ridge runs along the longer side
     "roofs": [(2.9, 31.1, 0.0, 66.9),        # main block
-              (0.0, 17.0, 29.7, 53.4)],      # cross wing over the west bay
-    # brick tower with a dark shingle spire and twin arched windows, just north of the arch
-    "tower": {"t": (0.0, 8.5), "s": (40.5, 49.0), "above_eave_m": 5.5, "spire_m": 12.0},
+              (0.0, 15.0, 29.7, 44.5)],      # small cross hip over the arch bay, south of the tower
+    # brick tower at the north end of the projecting west bay, flush with its front, rising two storeys
+    # above the eaves, with twin arched windows and a steep dark spire (drone photo 0212, ground photo of the front)
+    "tower": {"t": (-0.7, 8.9), "s": (44.5, 53.4), "above_eave_m": 8.0, "spire_m": 13.0},
     # big white arch on the west face (t = 0), "With God all things are possible"
-    "entrance": {"s": 35.0, "width_m": 8.0, "height_m": 9.0, "depth_m": 1.2, "frame_m": 1.0},
-    # flat-topped brick stair block on the east side, one storey above the eaves
-    "east_block": {"t": (28.0, 37.9), "s": (31.3, 44.9), "above_eave_m": 3.5},
+    "entrance": {"s": 38.5, "width_m": 8.0, "height_m": 9.0, "depth_m": 1.2, "frame_m": 1.0},
+    # flat-topped brick block on the east side (plant room on top), up to about the ridge (aerial photo from the track)
+    "east_block": {"t": (28.0, 37.9), "s": (31.3, 44.9), "above_eave_m": 6.0},
     "top_storey_m": 3.8,       # the top floor is white all round
     "cornice_m": 0.7,          # white band under the eaves
-    "windows": {"spacing_m": 3.6, "w": 1.8, "h": 2.2, "sill_m": 0.9, "floor_m": 3.8, "frame_m": 0.18},
+    "windows": {"spacing_m": 4.4, "w": 2.6, "h": 2.0, "sill_m": 0.9, "floor_m": 3.8, "frame_m": 0.18,
+                "ground_sill_m": 0.5, "ground_h": 2.9},   # wide white-framed windows, tall ones on the ground floor
 }
 TRIM_COLOUR = (244, 240, 232)      # white stone trim: cornice, entrance arch
 WINDOW_COLOUR = (72, 84, 92)
@@ -555,7 +557,8 @@ def _detail_d(feats, proj):
         out_n = Vector((e.y, -e.x, 0))          # outward (ring is counter-clockwise)
         start = (L - (cnt - 1) * w["spacing_m"]) / 2
         for fl in range(floors):
-            z0 = fl * w["floor_m"] + w["sill_m"]
+            z0 = fl * w["floor_m"] + (w.get("ground_sill_m", w["sill_m"]) if fl == 0 else w["sill_m"])
+            wh = w.get("ground_h", w["h"]) if fl == 0 else w["h"]
             for j in range(cnt):
                 mid = a_ + e * (start + j * w["spacing_m"])
                 for grow, push, mi in ((w["frame_m"], 0.08, 0), (0.0, 0.11, 1)):
@@ -563,7 +566,7 @@ def _detail_d(feats, proj):
                     p1 = mid + e * (w["w"] / 2 + grow) + out_n * push
                     kk = len(verts)
                     verts += [Vector((p0.x, p0.y, z0 - grow)), Vector((p1.x, p1.y, z0 - grow)),
-                              Vector((p1.x, p1.y, z0 + w["h"] + grow)), Vector((p0.x, p0.y, z0 + w["h"] + grow))]
+                              Vector((p1.x, p1.y, z0 + wh + grow)), Vector((p0.x, p0.y, z0 + wh + grow))]
                     faces.append((kk, kk + 1, kk + 2, kk + 3))
                     mats.append(mi)
     if faces:
