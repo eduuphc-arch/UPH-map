@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPH campus 3D map</title>
+<meta name="claude:search" content="An interactive 3D map of the UPH Lippo Village campus. Drag to orbit, scroll or pinch to zoom, and tap a building to see its name, floors and height. Buildings, lawns, trees, roads and the running track are drawn as a low-poly model with floating name labels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e8f1ef,#0d1c1d);--sky:light-dark(#f7fbfa,#163033);--ink:light-dark(#10262a,#e6f2f0);--mute:light-dark(#4d6a6d,#9fbab8);--panel:light-dark(#ffffffee,#102527ee);--line:light-dark(#d3e2e0,#24423f);--teal:#0f7c7a;--gold:#e0a526;--focus:#e0a526}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 0%,var(--sky),var(--bg));color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0;touch-action:none}
+canvas{display:block}
+header{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:flex-start;pointer-events:none;z-index:3}
+header>*{pointer-events:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(10px);box-shadow:0 6px 24px #0002}
+#title{padding:10px 14px}
+h1{margin:0;font-size:20px;line-height:1.1;font-weight:700}
+#title p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+#tools{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px;padding:6px;justify-content:flex-end}
+button{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--teal)}
+button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;pointer-events:auto;cursor:pointer;font-size:13px;font-weight:700;padding:3px 9px 4px;border-radius:8px;background:var(--teal);color:#fff;border:0;min-height:0;box-shadow:0 2px 8px #0003}
+.lbl::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--teal)}
+.lbl.ctx{background:#7b8a8c}.lbl.ctx::after{border-top-color:#7b8a8c}
+.lbl.area{background:var(--gold);color:#1d1606}.lbl.area::after{border-top-color:var(--gold)}
+.lbl.sel{outline:3px solid var(--gold);outline-offset:1px}
+.hidelbl #labels{display:none}
+#info{position:fixed;left:12px;bottom:12px;width:min(340px,calc(100% - 24px));padding:14px 16px;z-index:3}
+#info[hidden]{display:none}
+#info h2{margin:0 0 6px;font-size:22px;line-height:1.1}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0;font-size:14px}
+#info dt{color:var(--mute)}#info dd{margin:0;font-weight:600}
+#info .row{display:flex;gap:6px;margin-top:10px}
+#info .row button{flex:1;min-height:40px;font-size:13px}
+#info .x{position:absolute;top:6px;right:6px;min-height:36px;width:36px;padding:0;border:0;font-size:20px}
+#hint{position:fixed;right:12px;bottom:12px;font-size:13px;color:var(--mute);padding:8px 12px;z-index:3}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;z-index:4;font-weight:600}
+#bar{width:220px;height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--teal)}
+#toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:8px 14px;font-size:14px;z-index:5;opacity:0;transition:opacity .2s}
+@media(max-width:700px){header{flex-direction:column}#tools{margin-left:0;justify-content:flex-start}#hint{display:none}#tools button{min-height:40px;padding:0 10px;font-size:13px}#title{padding:8px 12px}h1{font-size:17px}#info{bottom:10px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="labels"></div>
+<header>
+  <div id="title" class="card"><h1>UPH Lippo Village campus</h1><p>3D map · tap a building for details</p></div>
+  <div id="tools" class="card">
+    <button id="vIso" title="Isometric view, entrance bottom-left">Isometric</button>
+    <button id="vTop" title="North-up plan view">Top</button>
+    <button id="tLbl" aria-pressed="true">Labels</button>
+    <button id="tTree" aria-pressed="true">Trees</button>
+    <button id="tSpin" aria-pressed="false">Spin</button>
+  </div>
+</header>
+<section id="info" class="card" hidden aria-live="polite">
+  <button class="x" id="close" aria-label="Close">×</button>
+  <h2 id="iName"></h2>
+  <dl id="iList"></dl>
+  <div class="row"><button id="copy">Copy reference</button><button id="focus">Zoom to</button></div>
+</section>
+<div id="hint" class="card">Drag to orbit · right-drag to pan · scroll to zoom</div>
+<div id="load"><span id="lt">Loading campus model…</span><div id="bar"><i></i></div></div>
+<div id="toast" class="card"></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const $ = id => document.getElementById(id);
+const MODEL = 'output/campus.glb', MODEL_JSON = 'output/campus.gltf.json', CSV = 'data/heights.csv';
+const ISO = {az:242, el:35.264, dist:620}, TOP = {az:180, el:89.9, dist:700};
+
+// Display names for the label anchors baked into the model.
+const NAMES = {a:'A',b:'B',c:'C',d:'D',f:'F',annex:'Annex',myc:'MYC',paddock:'Paddock',dormitory:'Dormitory',
+  basketball_court:'Basketball Court',futsal_court:'Futsal Court',field_and_track:'Field & track',parking:'Parking',pool:'Pool',
+  ctx_dynaplast:'Dynaplast',ctx_menara_matahari:'Menara Matahari'};
+const AREA = new Set(['field_and_track','parking','pool']);
+const LABEL_TO_BLDG = {annex:'bldg_x_8floor', ctx_dynaplast:'bldg_menara_dynaplast', ctx_menara_matahari:'bldg_menara_matahari', pool:'area_pool', field_and_track:'area_track_r9192083'};
+
+// ---------- scene ----------
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping;
+view.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 6000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = THREE.MathUtils.degToRad(88);
+controls.minDistance = 40; controls.maxDistance = 1800;
+controls.screenSpacePanning = false;
+
+scene.add(new THREE.HemisphereLight(0xf4fbff, 0x8a9a7a, 1.6));
+const sun = new THREE.DirectionalLight(0xfff3dd, 2.4);
+sun.position.set(-260, 420, 180);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, {left:-380, right:380, top:380, bottom:-380, near:10, far:1400});
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
+scene.add(sun, sun.target);
+
+const centre = new THREE.Vector3();
+let model, trees = [], labels = [], pickables = [], rows = [], selected = null, spin = false, tween = null;
+
+function size(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', size); size();
+
+// Camera from azimuth (0 north, 90 east) and elevation, like render_angles.py.
+function camPos(target, {az, el, dist}){
+  dist *= camera.aspect < 1 ? 1.7 : 1;
+  const a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(el);
+  return new THREE.Vector3(target.x + dist*Math.sin(a)*Math.cos(e), target.y + dist*Math.sin(e), target.z - dist*Math.cos(a)*Math.cos(e));
+}
+function fly(target, pos, ms = 900){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 0;
+  tween = {t0:performance.now(), ms, p0:camera.position.clone(), p1:pos, c0:controls.target.clone(), c1:target};
+}
+function setView(v){ fly(centre.clone(), camPos(centre, v)); }
+
+// ---------- data ----------
+function parseCSV(text){
+  const out = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){ if (c === '"'){ if (text[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ','){ row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r'){ if (c === '\r' && text[i+1] === '\n') i++; row.push(f); out.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length){ row.push(f); out.push(row); }
+  const head = out.shift();
+  return out.filter(r => r.length > 1).map(r => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ''])));
+}
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+function rowFor(nodeName){
+  const key = nodeName.replace(/^bldg_/, '');
+  return rows.find(r => r.osm_id === key) || rows.find(r => r.name && slug(r.name) === key);
+}
+
+// ---------- load ----------
+fetch(CSV).then(r => r.ok ? r.text() : '').then(t => { rows = t ? parseCSV(t) : []; }).catch(() => {});
+
+const loader = new GLTFLoader();
+function onModel(gltf){
+  model = gltf.scene;
+  model.traverse(o => {
+    if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; }
+  });
+  // Floating label meshes in the file face one fixed camera; draw HTML labels at their anchors instead.
+  const remove = [];
+  model.children.forEach(o => {
+    const n = o.name;
+    if (n === 'Camera_Orbit') centre.copy(o.position);
+    if (n.startsWith('tree')) trees.push(o);
+    if (n.startsWith('bldg_') || n.startsWith('area_pool') || n.startsWith('area_track')) pickables.push(o);
+    if (n.startsWith('label_') && !n.endsWith('_plate')){
+      const id = n.slice(6);
+      labels.push({id, pos:o.position.clone().add(new THREE.Vector3(0, 2, 0)), bldg:LABEL_TO_BLDG[id] || 'bldg_' + id});
+      remove.push(o);
+    }
+  });
+  remove.forEach(o => o.removeFromParent());
+  labels.forEach(l => {
+    const b = model.getObjectByName(l.bldg);
+    if (!b || l.bldg.startsWith('area_')) return;
+    const bb = new THREE.Box3().setFromObject(b), c = bb.getCenter(new THREE.Vector3());
+    l.pos.set(c.x, bb.max.y + 3, c.z);
+  });
+  scene.add(model);
+  sun.target.position.copy(centre);
+  buildLabels();
+  camera.position.copy(camPos(centre, ISO)); controls.target.copy(centre); controls.update();
+  $('load').remove();
+}
+function progress(e){
+  if (e.total) $('bar').firstElementChild.style.width = (100 * e.loaded / e.total).toFixed(0) + '%';
+  $('lt').textContent = `Loading campus model… ${(e.loaded / 1048576).toFixed(1)} MB`;
+}
+function failed(err){ $('lt').textContent = 'The model could not be loaded. Open this page through a web server, not as a file.'; console.error(err); }
+// campus.glb in the repo; hosts that don't serve .glb get the same model as glTF JSON.
+loader.load(MODEL, onModel, progress, () => {
+  new THREE.FileLoader().load(MODEL_JSON, text => loader.parse(text, '', onModel, failed), progress, failed);
+});
+
+// ---------- labels ----------
+function buildLabels(){
+  const box = $('labels');
+  labels.forEach(l => {
+    const b = document.createElement('button');
+    b.className = 'lbl' + (l.id.startsWith('ctx_') ? ' ctx' : AREA.has(l.id) ? ' area' : '');
+    b.textContent = NAMES[l.id] || l.id.replace(/_/g, ' ');
+    b.addEventListener('click', () => {
+      const obj = model.getObjectByName(l.bldg);
+      if (obj) select(obj, b.textContent); else showInfo(b.textContent, [['Type', 'Area']], l.id);
+      flyTo(l.pos);
+    });
+    box.appendChild(b); l.el = b;
+  });
+}
+const v3 = new THREE.Vector3();
+function placeLabels(){
+  const w = innerWidth, h = innerHeight;
+  labels.forEach(l => {
+    v3.copy(l.pos).project(camera);
+    const on = v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1;
+    l.el.style.display = on ? '' : 'none';
+    if (on){ l.el.style.transform = `translate(${(v3.x*.5+.5)*w}px,${(-v3.y*.5+.5)*h}px) translate(-50%,calc(-100% - 6px))`; l.el.style.zIndex = String(1000 - Math.round(v3.z * 1000)); }
+  });
+}
+
+// ---------- picking ----------
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; stopSpin(); });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || !model) return;
+  ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(pickables, true)[0];
+  if (!hit){ clearSel(); return; }
+  let o = hit.object; while (o.parent && o.parent !== model) o = o.parent;
+  select(o);
+});
+
+const glow = new Map();
+function clearSel(){
+  if (selected) selected.traverse(m => { if (glow.has(m)){ m.material = glow.get(m); glow.delete(m); } });
+  selected = null; $('info').hidden = true;
+  labels.forEach(l => l.el.classList.remove('sel'));
+}
+function select(obj, title){
+  clearSel(); selected = obj;
+  obj.traverse(m => {
+    if (!m.isMesh) return;
+    glow.set(m, m.material);
+    m.material = m.material.clone();
+    m.material.emissive = new THREE.Color(0xe0a526); m.material.emissiveIntensity = 0.28;
+  });
+  const bb = new THREE.Box3().setFromObject(obj), sz = bb.getSize(new THREE.Vector3());
+  const r = rowFor(obj.name);
+  const name = title || (r && r.name) || prettify(obj.name);
+  const list = [];
+  if (r){
+    const floors = r.levels || r.osm_levels;
+    if (floors) list.push(['Floors', floors]);
+    list.push(['Height', `${(+r.height_m || +r.current_height_m || sz.y).toFixed(1)} m`]);
+    list.push(['Height from', r.height_m || r.levels ? 'your edit (heights.csv)' : r.height_source.startsWith('osm') ? 'OpenStreetMap' : 'estimate']);
+    list.push(['Footprint', `${(+r.footprint_m2).toLocaleString()} m²`]);
+    list.push(['On campus', r.in_campus === 'yes' ? 'Yes' : 'No']);
+  } else {
+    list.push(['Height', `${sz.y.toFixed(1)} m`]);
+    list.push(['Size', `${sz.x.toFixed(0)} × ${sz.z.toFixed(0)} m`]);
+  }
+  list.push(['Model id', obj.name]);
+  showInfo(name, list, obj.name);
+  const lb = labels.find(l => l.bldg === obj.name); if (lb) lb.el.classList.add('sel');
+  $('focus').onclick = () => flyTo(bb.getCenter(new THREE.Vector3()));
+}
+function prettify(n){
+  if (/^bldg_w\d+/.test(n)) return 'Unnamed building';
+  return n.replace(/^(bldg|area)_(x_)?/, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+let ref = '';
+function showInfo(name, list, id){
+  $('iName').textContent = name;
+  const dl = $('iList'); dl.replaceChildren();
+  list.forEach(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); });
+  ref = `${name} (${id})`;
+  $('info').hidden = false;
+}
+function flyTo(p){
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  fly(p.clone(), p.clone().add(dir.multiplyScalar(260)));
+}
+function toast(t){ const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.opacity = 0, 1800); }
+
+// ---------- controls ----------
+$('close').onclick = clearSel;
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(ref); toast('Copied: ' + ref); }
+  catch { toast(ref); }
+};
+$('vIso').onclick = () => setView(ISO);
+$('vTop').onclick = () => setView(TOP);
+const toggle = (id, fn) => $(id).onclick = () => { const on = $(id).getAttribute('aria-pressed') !== 'true'; $(id).setAttribute('aria-pressed', on); fn(on); };
+toggle('tLbl', on => document.body.classList.toggle('hidelbl', !on));
+toggle('tTree', on => trees.forEach(t => t.visible = on));
+toggle('tSpin', on => { spin = on; });
+function stopSpin(){ if (spin){ spin = false; $('tSpin').setAttribute('aria-pressed', false); } }
+
+// ---------- loop ----------
+const ease = t => t < .5 ? 4*t*t*t : 1 - (-2*t + 2)**3 / 2;
+renderer.setAnimationLoop(now => {
+  if (tween){
+    const k = tween.ms ? Math.min(1, (now - tween.t0) / tween.ms) : 1, e = ease(k);
+    camera.position.lerpVectors(tween.p0, tween.p1, e);
+    controls.target.lerpVectors(tween.c0, tween.c1, e);
+    if (k >= 1) tween = null;
+  }
+  if (spin){
+    const off = camera.position.clone().sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.0025);
+    camera.position.copy(controls.target).add(off);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  if (model) placeLabels();
+});
+</script>
+</body>
+</html>

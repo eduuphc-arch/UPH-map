@@ -24,6 +24,24 @@ Keep the folders together. The Blender script and the QGIS project find the data
 - Towers outside campus (Menara Matahari, U Residence and others) are capped at 60 m in Blender so they don't
   hide the campus. Change `CONTEXT_HEIGHT_CAP_M` in the Blender script to show them full height.
 
+## Web viewer (`index.html`)
+
+`index.html` at the repo root shows `output/campus.glb` in 3D in any browser: drag to orbit, right-drag to pan,
+scroll or pinch to zoom. Buttons switch between the isometric view (azimuth 242, like `Cam_Iso`) and a north-up plan,
+and turn labels, trees and auto-spin on or off. Click a building to see its name, floors, height and where the height
+comes from (read live from `data/heights.csv`). Each panel shows the building's model id (`bldg_...`), and
+"Copy reference" copies it so you can point to an exact building when asking for changes.
+
+Labels come from the label anchors in the model; the label meshes themselves are hidden in the browser.
+After a rebuild in Blender, just replace `output/campus.glb` and reload.
+
+To run it locally (browsers won't load the model from a plain file):
+```
+python -m http.server 8000
+```
+then open http://localhost:8000. To put it online, turn on GitHub Pages for the repo (Settings > Pages,
+deploy from branch, root folder).
+
 ## 1. Fix heights and names: `data/heights.csv`
 
 Open it in Excel or Google Sheets. Campus buildings are listed first. For any row, fill in either
