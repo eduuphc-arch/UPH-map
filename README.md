@@ -184,6 +184,11 @@ monument, bazaar plaza) is laid out from the ground photos, because the tree can
 Every feature has a `note`; "Position approximate" means move it in QGIS if it's off, then rebuild.
 Trees keep clear of everything in this layer.
 
+Garden fixes from the photo taken behind the eagle monument: the monument stands on the axis of D's arch, four paths
+cross in an X at it, a north-south path runs between it and the forecourt, and the two gazebos are south of it (one
+beside the promenade along B). The sample event pin is gone; `event_pins.geojson` keeps one row with no location so
+QGIS still has the name, category and event fields when you add pins.
+
 **Trees** are now rain trees with a 6.5 m clear trunk, two leaning limbs and a wide flat crown (`TREE_TRUNK_M`),
 planted a little denser (`TREE_SPACING_M` = 10).
 

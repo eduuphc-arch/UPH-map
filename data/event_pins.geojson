@@ -1,1 +1,1 @@
-{"type": "FeatureCollection", "name": "event_pins", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [106.6118498, -6.2289845]}, "properties": {"name": "Contoh pin (hapus)", "category": "info", "event": "", "note": "Sample pin, delete me"}}]}
+{"type": "FeatureCollection", "name": "event_pins", "features": [{"type": "Feature", "geometry": null, "properties": {"name": "template - no location, keep", "category": "info", "event": "", "note": "Holds the fields for QGIS. It has no location, so it never shows on the map"}}]}
