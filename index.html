@@ -200,9 +200,27 @@ function progress(e){
   $('lt').textContent = `Loading campus model… ${(e.loaded / 1048576).toFixed(1)} MB`;
 }
 function failed(err){ $('lt').textContent = 'The model could not be loaded. Open this page through a web server, not as a file.'; console.error(err); }
+// Rebuild a .glb in memory from glTF JSON with an embedded base64 buffer (no data: URL fetches).
+function jsonToGlb(text){
+  const j = JSON.parse(text), uri = j.buffers[0].uri;
+  const raw = atob(uri.slice(uri.indexOf(',') + 1)), bin = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i);
+  delete j.buffers[0].uri;
+  let js = new TextEncoder().encode(JSON.stringify(j));
+  const jl = (js.length + 3) & ~3, bl = (bin.length + 3) & ~3;
+  const out = new Uint8Array(12 + 8 + jl + 8 + bl), dv = new DataView(out.buffer);
+  dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, out.length, true);
+  dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true);
+  out.fill(0x20, 20, 20 + jl); out.set(js, 20);
+  const o = 20 + jl;
+  dv.setUint32(o, bl, true); dv.setUint32(o + 4, 0x004E4942, true); out.set(bin, o + 8);
+  return out.buffer;
+}
 // campus.glb in the repo; hosts that don't serve .glb get the same model as glTF JSON.
 loader.load(MODEL, onModel, progress, () => {
-  new THREE.FileLoader().load(MODEL_JSON, text => loader.parse(text, '', onModel, failed), progress, failed);
+  new THREE.FileLoader().load(MODEL_JSON, text => {
+    try { loader.parse(jsonToGlb(text), '', onModel, failed); } catch (e) { failed(e); }
+  }, progress, failed);
 });
 
 // ---------- labels ----------
