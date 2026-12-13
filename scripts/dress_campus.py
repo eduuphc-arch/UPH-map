@@ -721,6 +721,7 @@ def _garden(proj, data_dir):
             elif kind == "lawn":
                 v, f = flat(ring, 0.17)
                 add("lawn", v, f, [M["lawn"]])
+                rings.append(ring)          # open lawn: no trees
         elif g.get("type") == "LineString":
             pts = [proj(lon, lat) for lon, lat in g["coordinates"]]
             if kind == "path":
