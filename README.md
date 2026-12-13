@@ -294,3 +294,9 @@ It won't overwrite your event pins.
   (`GLASS_TOWERS` in `dress_campus.py`).
 - Menara Matahari has a podium to about 46 % of its height with a dark band, a set-back tower above it, a dark band
   near the top, a crown and masts (`MATAHARI` in `dress_campus.py`).
+
+### Basketball Court (13 Dec)
+
+- The Basketball Court is a semi-indoor hall: glass walls 7 m high between brick pillars every 8.5 m, with white
+  bases, caps, fascia and plinth, under one arched metal roof that spans from the garden side to the back and
+  overhangs 1.5 m (`COURT` in `dress_campus.py`).

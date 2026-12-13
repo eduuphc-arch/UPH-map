@@ -661,6 +661,96 @@ def _towers(feats, proj):
             _part(host.name + "_mast", v, f, steel, host)
 
 
+COURT = {"host": "w661054036", "eave_m": 7.0, "rise_m": 6.0, "overhang_m": 1.5, "bay_m": 8.5,
+         "pillar_m": 1.0, "base_m": 1.1, "cap_m": 1.0, "fascia_m": 1.1, "seg": 20}
+
+
+def _court(feats, proj):
+    """Basketball Court: semi-indoor hall with glass walls between brick pillars under one arched roof."""
+    cfg = COURT
+    host, ring = _host(cfg["host"]), _foot(feats, proj, cfg["host"])
+    if not host or not ring:
+        return []
+    vt, vs = _grid_axes()
+    ts = [Vector((x, y, 0)).dot(vt) for x, y in ring]
+    ss = [Vector((x, y, 0)).dot(vs) for x, y in ring]
+    t0, t1, s0, s1 = min(ts), max(ts), min(ss), max(ss)
+
+    def P(t, s, z):
+        p = vt * t + vs * s
+        return (p.x, p.y, z)
+
+    eave = cfg["eave_m"]
+    for v in host.data.vertices:                  # glass walls stop at the eave; the arch sits on top
+        if v.co.z > eave:
+            v.co.z = eave
+    host.data.update()
+    white = _mat("trim_white", TRIM_COLOUR)
+    brick = _mat("brick_green_wall", LOOKS["brick_green"][0])
+    roof = _mat("court_hall_roof", LOOKS["court_hall"][1])
+    glass = host.data.materials[0]
+
+    # arched roof: a vault across s (garden side to back), running along t, with thickness
+    o, rise, n = cfg["overhang_m"], cfg["rise_m"], cfg["seg"]
+    a0, a1 = s0 - o, s1 + o
+    half = (a1 - a0) / 2
+    R = (half * half + rise * rise) / (2 * rise)
+    def arc(i, dz):
+        x = a0 + (a1 - a0) * i / n
+        return x, eave + 0.4 + (math.sqrt(max(R * R - (x - (a0 + half)) ** 2, 0)) - (R - rise)) + dz
+    verts, faces = [], []
+    for t in (t0 - o, t1 + o):
+        for i in range(n + 1):
+            x, z = arc(i, 0.35); verts.append(P(t, x, z))
+        for i in range(n + 1):
+            x, z = arc(i, 0.0); verts.append(P(t, x, z))
+    m = n + 1
+    A, B, C, D = 0, m, 2 * m, 3 * m                 # top/bottom at t0, top/bottom at t1
+    for i in range(n):
+        faces.append((A + i, C + i, C + i + 1, A + i + 1))       # top
+        faces.append((B + i, B + i + 1, D + i + 1, D + i))       # underside
+        faces.append((A + i, A + i + 1, B + i + 1, B + i))       # end at t0
+        faces.append((C + i, D + i, D + i + 1, C + i + 1))       # end at t1
+    faces.append((A, B, D, C)); faces.append((A + n, C + n, D + n, B + n))
+    _part("bldg_basketball_court_roof", verts, faces, roof, host)
+    # gable ends between the walls and the arch: glass
+    verts, faces = [], []
+    for t in (t0, t1):
+        base = len(verts)
+        pts = [arc(i, 0.0) for i in range(n + 1) if s0 <= arc(i, 0)[0] <= s1]
+        pts = [(s0, eave)] + pts + [(s1, eave)]
+        for x, z in pts:
+            verts.append(P(t, x, z))
+        verts.append(P(t, (s0 + s1) / 2, eave))
+        c = len(verts) - 1
+        for i in range(len(pts) - 1):
+            faces.append((base + i, base + i + 1, c))
+    _part("bldg_basketball_court_gable", verts, faces, glass, host)
+
+    # brick pillars with white bases and caps, a white fascia along the top and a white plinth
+    pw = cfg["pillar_m"] / 2
+    def block(tc, sc, w, z0, z1):
+        return _prism([P(tc - w, sc - w, 0)[:2], P(tc + w, sc - w, 0)[:2], P(tc + w, sc + w, 0)[:2], P(tc - w, sc + w, 0)[:2]], z0, z1)
+    bv, bf, wv, wf = [], [], [], []
+    def add(lst_v, lst_f, vf):
+        v, f = vf; k = len(lst_v); lst_v.extend(v); lst_f.extend(tuple(i + k for i in face) for face in f)
+    def posts(a, b, fixed, along_t):
+        k = max(1, round((b - a) / cfg["bay_m"]))
+        for i in range(k + 1):
+            x = a + (b - a) * i / k
+            tc, sc = (x, fixed) if along_t else (fixed, x)
+            add(bv, bf, block(tc, sc, pw, 0, eave))
+            add(wv, wf, block(tc, sc, pw + 0.18, 0, cfg["base_m"]))
+            add(wv, wf, block(tc, sc, pw + 0.15, eave - cfg["cap_m"], eave + 0.4))
+    posts(t0, t1, s0, True); posts(t0, t1, s1, True); posts(s0, s1, t0, False); posts(s0, s1, t1, False)
+    rect = lambda d: [P(t0 - d, s0 - d, 0)[:2], P(t1 + d, s0 - d, 0)[:2], P(t1 + d, s1 + d, 0)[:2], P(t0 - d, s1 + d, 0)[:2]]
+    add(wv, wf, _prism(rect(0.12), eave - cfg["fascia_m"], eave + 0.4))
+    add(wv, wf, _prism(rect(0.08), 0, 0.5))
+    _part("bldg_basketball_court_pillars", bv, bf, brick, host)
+    _part("bldg_basketball_court_trim", wv, wf, white, host)
+    return [rect(o + 1)]
+
+
 def _detail_d(feats, proj):
     """Roofs, tower, entrance, east block, white top storey and windows for D.
     Returns footprints of new parts (kept clear of trees)."""
@@ -1321,6 +1411,7 @@ def dress(feats, proj, cam_iso, cam_top, target, data_dir):
     _style_buildings()
     extra += _detail_d(feats, proj)
     _towers(feats, proj)
+    extra += _court(feats, proj)
     g_rings, g_segs = _garden(proj, data_dir)
     _lawn()
     track_rings = _track()

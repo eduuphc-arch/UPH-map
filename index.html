@@ -286,6 +286,7 @@ const FACADES = {
   white_box: {bay:3.0, floor:3.8, draw(g, w, h){ fill(g, '#eceae4', 0, 0, w, h); fill(g, '#cfccc4', 0, 0, w, 3); fill(g, '#cfccc4', 0, 0, 3, h); glassGrad(g, w*.1, h*.35, w*.8, h*.3, '#8fb9b4', '#4f7f7a'); speckle(g, w, h, .05, 300); }},
   dorm:      {bay:3.4, floor:3.2, draw(g, w, h){ brickCourses(g, 0, 0, w, h, [140,72,54], 10, 5); fill(g, '#f4f3ef', 0, h*.84, w, h*.16); fill(g, '#f4f3ef', w*.2, h*.18, w*.6, h*.56); glassGrad(g, w*.24, h*.22, w*.52, h*.48, '#b9e0d6', '#6fa79c'); fill(g, '#f4f3ef', w*.49, h*.22, w*.02, h*.48); }},
   beige:     {bay:3.6, floor:3.8, draw(g, w, h){ fill(g, '#d9ccb0', 0, 0, w, h); speckle(g, w, h, .06, 400); fill(g, '#f1ece0', 0, h*.7, w, h*.05); glassGrad(g, w*.08, h*.3, w*.84, h*.38, '#59656a', '#2c3438'); fill(g, '#cbbd9f', w*.49, h*.3, w*.02, h*.38); }},
+  court_glass:{bay:2.4, floor:7.0, draw(g, w, h){ glassGrad(g, 0, 0, w, h, '#9ccfc4', '#3f7c72'); g.fillStyle='rgba(255,255,255,.16)'; g.fillRect(w*.1, h*.1, w*.35, h*.55); fill(g, '#e9ece8', 0, h*.48, w, 5); fill(g, '#dfe3df', 0, 0, 5, h); fill(g, '#f2f2ee', 0, h*.92, w, h*.08); }},
   hall:      {bay:1.0, floor:4.0, draw(g, w, h){ fill(g, '#c4cbc8', 0, 0, w, h); for (let i=0;i<4;i++) fill(g, 'rgba(0,0,0,.08)', i*w/4, 0, w/8, h); glassGrad(g, 0, 0, w, h*.25, '#8fc3bb', '#5f9a93'); }},
   brick:     {bay:2.0, floor:1.0, draw(g, w, h){ brickCourses(g, 0, 0, w, h, [150,70,50], 12, 8); }},
   brick_d:   {bay:2.0, floor:1.0, draw(g, w, h){ brickCourses(g, 0, 0, w, h, [148,62,42], 12, 8); }},
@@ -314,7 +315,7 @@ const SURFACES = {
   pitch:   {tile:10, draw(g, w, h){ fill(g, '#5f9a4a', 0, 0, w/2, h); fill(g, '#6fab57', w/2, 0, w/2, h); speckle(g, w, h, .1, 5000, 1.5); }},
 };
 const FACADE_BY_NODE = {bldg_f:'glass_f', bldg_a:'blue_glass', bldg_menara_dynaplast:'blue_glass', bldg_menara_matahari:'matahari', bldg_menara_cimb_niaga:'dark_glass', bldg_x_8floor:'annex', bldg_e:'e_bldg',
-  bldg_paddock:'screen', bldg_myc:'myc', bldg_c:'c_bldg', bldg_g:'dorm', bldg_b:'beige', bldg_basketball_court:'hall',
+  bldg_paddock:'screen', bldg_myc:'myc', bldg_c:'c_bldg', bldg_g:'dorm', bldg_b:'beige', bldg_basketball_court:'court_glass',
   bldg_futsal_court:'brick', bldg_soccer_stand:'brick', bldg_x_red_roofs:'cream', bldg_w661054038:'concrete'};
 const ROOF_BY_MAT = {MAT_tower_glass_roof:'roof_glass', MAT_glass_terra_roof:'roof_terra', MAT_red_roof_roof:'roof_tiles', MAT_brick_green_roof:'roof_green',
   MAT_court_hall_roof:'roof_metal', MAT_sports_hall_roof:'roof_metal', MAT_brick_white_roof:'roof_metal', MAT_beige_roof:'roof_concrete',
