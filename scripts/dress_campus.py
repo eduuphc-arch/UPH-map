@@ -535,6 +535,7 @@ def _extra_blocks(proj, data_dir):
 
 
 PADDOCK_SLAB = {"id": "paddock", "overhang_m": 1.8, "thick_m": 1.3}   # white roof slab overhanging the glass band
+PADDOCK_SIGN = {"id": "paddock", "near": "e", "width_m": 15.0, "z0_m": 3.5, "z1_m": 12.5, "depth_m": 2.6}   # "UPH Global Campus" panel
 E_SIGN = {"id": "e", "toward": "paddock", "width_m": 11.0, "height_m": 2.4, "post_m": 1.4}   # "UPH College" sign on E's roof
 
 
@@ -574,6 +575,34 @@ def _street_details(proj, data_dir):
         h = tops[cfg["id"]]
         v, f = _prism(_offset(rings[cfg["id"]], cfg["overhang_m"]), h - cfg["thick_m"], h + 0.2)
         _part("bldg_paddock_slab", v, f, white, host)
+    cfg = PADDOCK_SIGN
+    host = bpy.data.objects.get("bldg_" + cfg["id"])
+    if host and cfg["id"] in rings and cfg["near"] in rings:
+        r = rings[cfg["id"]]
+        e = rings[cfg["near"]]
+        ce = Vector((sum(x for x, _ in e) / len(e), sum(y for _, y in e) / len(e), 0))
+        # the street side of Paddock: the longest edge facing grid-north (the toll road); the panel sits opposite E
+        away = _grid_axes()[1]
+        best = None
+        for i in range(len(r)):
+            a, b = Vector((*r[i], 0)), Vector((*r[(i + 1) % len(r)], 0))
+            d = b - a
+            if d.length < 1e-3 or Vector((d.y, -d.x, 0)).normalized().dot(away) < 0.5:
+                continue
+            t = max(0.1, min(0.9, (ce - a).dot(d) / d.length_squared))
+            if best is None or d.length > best[0]:
+                best = (d.length, a + d * t, d.normalized())
+        if best:
+            _, foot, along = best
+            out = Vector((along.y, -along.x, 0))          # rings are counter-clockwise: right of the edge is outside
+            half = along * (cfg["width_m"] / 2)
+            q0, q1 = foot - out * 0.3, foot + out * cfg["depth_m"]
+            quad = [(q0 - half).to_2d(), (q0 + half).to_2d(), (q1 + half).to_2d(), (q1 - half).to_2d()]
+            quad = [tuple(q) for q in quad]
+            if _ring_area(quad) < 0:
+                quad = quad[::-1]
+            v, f = _prism(quad, cfg["z0_m"], cfg["z1_m"])
+            _part("bldg_paddock_sign", v, f, _mat("sign_global", (52, 50, 48)), host)
     cfg = E_SIGN
     host = bpy.data.objects.get("bldg_" + cfg["id"])
     if host and cfg["id"] in rings and cfg["toward"] in rings:
@@ -589,7 +618,10 @@ def _street_details(proj, data_dir):
         th = face * 0.15
         z0, z1 = h + cfg["post_m"], h + cfg["post_m"] + cfg["height_m"]
         quad = [(p - side - th).to_2d(), (p + side - th).to_2d(), (p + side + th).to_2d(), (p - side + th).to_2d()]
-        v, f = _prism([tuple(q) for q in quad], z0, z1)
+        quad = [tuple(q) for q in quad]
+        if _ring_area(quad) < 0:
+            quad = quad[::-1]
+        v, f = _prism(quad, z0, z1)
         _part("bldg_e_sign", v, f, _mat("sign_uph", (40, 96, 108)), host)
         for k in (-0.8, 0.8):
             q = p + side * k

@@ -309,3 +309,10 @@ It won't overwrite your event pins.
 - **C** (viewer): two brick floors with white bands at the bottom, four floors of green glass with white vertical fins,
   and a solid white top floor.
 - **Annex** (viewer): white, with brick bands under the windows on the lower five floors and plain white upper floors.
+
+### Aerial photos (13 Dec)
+
+- Paddock has the dark "UPH Global Campus" panel on its toll-road side, opposite E, rising above the roof slab
+  (`PADDOCK_SIGN` in `dress_campus.py`; the viewer draws the logo and text).
+- Viewer facades: E's brick floors have a white band at each floor line; the Annex has four brick floors with white
+  bands under four white floors.
