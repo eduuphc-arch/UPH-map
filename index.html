@@ -270,17 +270,28 @@ const FACADES = {
   dark_glass:{bay:1.6, floor:3.6, draw(g, w, h){ glassGrad(g, 0, 0, w, h, '#3d5a5c', '#1c2e31'); fill(g, '#8a9898', 0, 0, w, 4); fill(g, '#8a9898', 0, 0, 4, h); g.fillStyle='rgba(255,255,255,.12)'; g.fillRect(w*.1,0,w*.25,h*.6); }},
   hope_glass:{bay:1.8, floor:3.8, draw(g, w, h){ glassGrad(g, 0, 0, w, h, '#78b8ae', '#3c7f77'); fill(g, '#dfe6e2', 0, 0, w, 5); fill(g, '#dfe6e2', 0, 0, 5, h); }},
   // whole-height facades: one tile = one bay wide and the full building height, floor 0 at the bottom of the canvas
-  e_bldg:    {bay:3.4, floors:6, full:true, draw(g, w, h){ const fh = h/6; for (let f=0; f<6; f++){ const y = h - (f+1)*fh, top = f >= 4;
-      if (top){ fill(g, '#f3f1ec', 0, y, w, fh); glassGrad(g, w*.1, y+fh*.22, w*.8, fh*.5, '#9cc9c4', '#5b8f8a'); fill(g, '#f3f1ec', w*.49, y+fh*.22, w*.02, fh*.5); }
-      else { brickCourses(g, 0, y, w, fh, [158,74,52], 9, 5); fill(g, '#f3f1ec', w*.2, y+fh*.2, w*.6, fh*.52); glassGrad(g, w*.24, y+fh*.24, w*.52, fh*.44, '#8db8b3', '#4f7d78'); } }
-      fill(g, '#f3f1ec', 0, h - 4*fh - 3, w, 6); fill(g, '#e2ded6', 0, 0, w, 4); }},
-  c_bldg:    {bay:3.2, floors:7, full:true, draw(g, w, h){ const fh = h/7; for (let f=0; f<7; f++){ const y = h - (f+1)*fh, top = f >= 5;
-      if (top){ fill(g, '#efede7', 0, y, w, fh); glassGrad(g, w*.08, y+fh*.3, w*.84, fh*.35, '#8fb9b4', '#4f7f7a'); }
-      else { brickCourses(g, 0, y, w, fh, [156,78,56], 9, 5); fill(g, '#f3f1ec', w*.18, y+fh*.2, w*.64, fh*.52); glassGrad(g, w*.22, y+fh*.24, w*.56, fh*.44, '#9fc9c3', '#5e928c'); } }
-      fill(g, '#f3f1ec', 0, h - 5*fh - 3, w, 6); }},
+  e_bldg:    {bay:3.4, floors:6, full:true, draw(g, w, h){ const fh = h/6;
+      for (let f=0; f<6; f++){ const y = h - (f+1)*fh, top = f >= 4;
+        if (top){ fill(g, '#f4f2ed', 0, y, w, fh); fill(g, '#5d6a70', w*.3, y+fh*.28, w*.4, fh*.42); fill(g, '#f4f2ed', w*.49, y+fh*.28, w*.02, fh*.42); fill(g, '#dcd8cf', w*.28, y+fh*.7, w*.44, fh*.05); }
+        else { brickCourses(g, 0, y, w, fh, [158,74,52], 9, 5); fill(g, '#f3f1ec', w*.26, y+fh*.24, w*.48, fh*.5); fill(g, '#5d6a70', w*.3, y+fh*.28, w*.4, fh*.42); } }
+      fill(g, '#f3f1ec', 0, h - 4*fh - 4, w, 8); fill(g, '#dedad2', 0, 0, w, 5); }},
+  c_bldg:    {bay:1.6, floors:7, full:true, draw(g, w, h){ const fh = h/7;
+      for (let f=0; f<7; f++){ const y = h - (f+1)*fh;
+        if (f === 6){ fill(g, '#f2f2ee', 0, y, w, fh); fill(g, '#d9d9d3', 0, y+fh-4, w, 4); }
+        else if (f >= 2){ glassGrad(g, 0, y, w, fh, '#8fd0bb', '#4f9a86'); fill(g, 'rgba(20,70,60,.35)', 0, y+fh*.78, w, fh*.22); fill(g, '#eef2ef', w*.44, y, w*.12, fh); }
+        else { brickCourses(g, 0, y, w, fh, [160,76,52], 9, 3); fill(g, '#f3f1ec', 0, y, w, fh*.14); glassGrad(g, w*.1, y+fh*.3, w*.8, fh*.42, '#7fb6aa', '#456f68'); } } }},
   blue_glass:{bay:1.6, floor:3.6, draw(g, w, h){ glassGrad(g, 0, 0, w, h, '#a9c6dc', '#4f7597'); fill(g, 'rgba(30,50,80,.35)', 0, h*.8, w, h*.2); fill(g, '#c9d6df', 0, h*.8, w, 4); fill(g, '#9fb2c0', 0, 0, 3, h); g.fillStyle='rgba(255,255,255,.2)'; g.fillRect(w*.1,0,w*.3,h*.75); }},
   matahari:  {bay:3.0, floor:3.2, draw(g, w, h){ fill(g, '#e8e7e2', 0, 0, w, h); fill(g, '#c9c8c3', 0, 0, w*.12, h); glassGrad(g, w*.18, h*.18, w*.32, h*.56, '#5c6870', '#2f383e'); glassGrad(g, w*.58, h*.18, w*.32, h*.56, '#5c6870', '#2f383e'); fill(g, '#d6d5cf', 0, h*.84, w, h*.16); speckle(g, w, h, .05, 200); }},
-  annex:     {bay:3.2, floor:3.8, draw(g, w, h){ brickCourses(g, 0, 0, w, h, [156,76,54], 10, 5); fill(g, '#f3f2ee', 0, 0, w, h*.1); fill(g, '#f3f2ee', w*.08, h*.28, w*.84, h*.38); glassGrad(g, w*.11, h*.31, w*.78, h*.32, '#9fd3cb', '#5f9f98'); fill(g, '#f3f2ee', w*.48, h*.31, w*.04, h*.32); }},
+  annex:     {bay:3.2, floors:8, full:true, draw(g, w, h){ const fh = h/8;
+      for (let f=0; f<8; f++){ const y = h - (f+1)*fh, top = f >= 5;
+        fill(g, '#f3f2ee', 0, y, w, fh);
+        if (!top) brickCourses(g, 0, y+fh*.68, w, fh*.32, [158,78,56], 3, 5);
+        glassGrad(g, w*.12, y+fh*.22, w*.76, fh*.4, '#9cc6bd', '#5d8f87'); fill(g, '#f3f2ee', w*.49, y+fh*.22, w*.02, fh*.4); } }},
+  paddock:   {bay:3.0, floors:3, full:true, draw(g, w, h){ const fh = h/3;
+      fill(g, '#f1efe8', 0, 0, w, fh*.55); fill(g, '#d4d4ce', 0, fh*.5, w, 4);
+      glassGrad(g, 0, fh*.55, w, fh*1.05, '#79c2a8', '#3f8c75'); fill(g, 'rgba(255,255,255,.18)', w*.1, fh*.6, w*.3, fh*.7); fill(g, '#cfd8d3', w*.98, fh*.55, w*.02, fh*1.05);
+      fill(g, '#e9e6dc', 0, fh*1.6, w, 6); fill(g, '#e2dccb', 0, fh*1.65, w, fh*1.35);
+      fill(g, '#f7f5ef', 0, fh*1.65, w*.07, fh*1.35); fill(g, '#ffffff', w*.2, fh*2.0, w*.6, fh*.62); glassGrad(g, w*.23, fh*2.05, w*.54, fh*.52, '#7d8a90', '#4a565c'); fill(g, '#ffffff', w*.49, fh*2.05, w*.02, fh*.52); fill(g, '#ffffff', w*.23, fh*2.25, w*.54, 3); }},
   screen:    {bay:2.0, floor:2.0, draw(g, w, h){ fill(g, '#f1efe9', 0, 0, w, h); const n = 5, cw = w/n; for (let i=0;i<n;i++) for (let j=0;j<n;j++){ fill(g, '#6d726f', i*cw+cw*.22, j*cw+cw*.22, cw*.56, cw*.56); fill(g, '#9aa09c', i*cw+cw*.22, j*cw+cw*.22, cw*.56, cw*.12); } speckle(g, w, h, .06, 300); }},
   myc:       {bay:3.6, floor:3.8, draw(g, w, h){ brickCourses(g, 0, 0, w, h, [156,82,60], 10, 5); fill(g, '#f3f1ec', 0, 0, w, h*.14); fill(g, '#f3f1ec', w*.12, h*.3, w*.76, h*.44); glassGrad(g, w*.15, h*.33, w*.7, h*.38, '#a9d5cf', '#5e9c96'); }},
   white_box: {bay:3.0, floor:3.8, draw(g, w, h){ fill(g, '#eceae4', 0, 0, w, h); fill(g, '#cfccc4', 0, 0, w, 3); fill(g, '#cfccc4', 0, 0, 3, h); glassGrad(g, w*.1, h*.35, w*.8, h*.3, '#8fb9b4', '#4f7f7a'); speckle(g, w, h, .05, 300); }},
@@ -315,7 +326,7 @@ const SURFACES = {
   pitch:   {tile:10, draw(g, w, h){ fill(g, '#5f9a4a', 0, 0, w/2, h); fill(g, '#6fab57', w/2, 0, w/2, h); speckle(g, w, h, .1, 5000, 1.5); }},
 };
 const FACADE_BY_NODE = {bldg_f:'glass_f', bldg_a:'blue_glass', bldg_menara_dynaplast:'blue_glass', bldg_menara_matahari:'matahari', bldg_menara_cimb_niaga:'dark_glass', bldg_x_8floor:'annex', bldg_e:'e_bldg',
-  bldg_paddock:'screen', bldg_myc:'myc', bldg_c:'c_bldg', bldg_g:'dorm', bldg_b:'beige', bldg_basketball_court:'court_glass',
+  bldg_paddock:'paddock', bldg_myc:'myc', bldg_c:'c_bldg', bldg_g:'dorm', bldg_b:'beige', bldg_basketball_court:'court_glass',
   bldg_futsal_court:'brick', bldg_soccer_stand:'brick', bldg_x_red_roofs:'cream', bldg_w661054038:'concrete'};
 const ROOF_BY_MAT = {MAT_tower_glass_roof:'roof_glass', MAT_glass_terra_roof:'roof_terra', MAT_red_roof_roof:'roof_tiles', MAT_brick_green_roof:'roof_green',
   MAT_court_hall_roof:'roof_metal', MAT_sports_hall_roof:'roof_metal', MAT_brick_white_roof:'roof_metal', MAT_beige_roof:'roof_concrete',
@@ -377,6 +388,15 @@ function applyRealism(root){
       const extra = key === 'water' ? {roughness:0.15, metalness:0.1} : {};
       worldUV(o, spec.tile, spec.tile, key === 'pitch' ? 'axis' : 'plan');
       o.material = texMat(key, spec, extra);
+      return;
+    }
+    if (mn === 'MAT_sign_uph'){
+      worldUV(o, 11, 2.4, 'facade');
+      const uv = o.geometry.attributes.uv; let u0 = Infinity, v0 = Infinity;
+      for (let i = 0; i < uv.count; i++){ u0 = Math.min(u0, uv.getX(i)); v0 = Math.min(v0, uv.getY(i)); }
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) - u0, uv.getY(i) - v0);
+      o.material = texMat('sign_uph', {draw(g, w, h){ glassGrad(g, 0, 0, w, h, '#2f6f7c', '#1f4f5a'); g.fillStyle = '#fff'; g.font = `bold ${h*.6}px Inter, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const k = 2.4 / 11; g.save(); g.scale(k, 1); g.fillText('UPH  COLLEGE', w/2/k, h*.55, w*.92/k); g.restore(); }}, {roughness:0.5});
+      o.material.map.wrapS = o.material.map.wrapT = THREE.ClampToEdgeWrapping;
       return;
     }
     if (!node.startsWith('bldg_')) return;

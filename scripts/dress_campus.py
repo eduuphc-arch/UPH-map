@@ -534,6 +534,69 @@ def _extra_blocks(proj, data_dir):
     return out
 
 
+PADDOCK_SLAB = {"id": "paddock", "overhang_m": 1.8, "thick_m": 1.3}   # white roof slab overhanging the glass band
+E_SIGN = {"id": "e", "toward": "paddock", "width_m": 11.0, "height_m": 2.4, "post_m": 1.4}   # "UPH College" sign on E's roof
+
+
+def _offset(ring, d):
+    """Grow a counter-clockwise ring outwards by d metres (mitred corners)."""
+    n, out = len(ring), []
+    for i in range(n):
+        a_, b_, c_ = (Vector((*ring[k], 0)) for k in (i - 1, i, (i + 1) % n))
+        e1, e2 = (b_ - a_).normalized(), (c_ - b_).normalized()
+        n1, n2 = Vector((e1.y, -e1.x, 0)), Vector((e2.y, -e2.x, 0))
+        m = n1 + n2
+        m = m / max(m.length, 1e-6)
+        q = b_ + m * (d / max(m.dot(n1), 0.3))
+        out.append((q.x, q.y))
+    return out
+
+
+def _street_details(proj, data_dir):
+    """Paddock's overhanging roof slab and the sign on E, from the street-view photos."""
+    with open(os.path.join(data_dir, "extra_blocks.geojson"), encoding="utf-8") as f:
+        fc = json.load(f)
+    rings, tops = {}, {}
+    for feat in fc.get("features", []):
+        pr = feat.get("properties") or {}
+        g = feat.get("geometry") or {}
+        if g.get("type") != "Polygon":
+            continue
+        r = [proj(lon, lat) for lon, lat in g["coordinates"][0]]
+        if r[0] == r[-1]:
+            r = r[:-1]
+        rings[pr.get("id")] = r if _ring_area(r) > 0 else r[::-1]
+        tops[pr.get("id")] = float(pr.get("height_m") or 10)
+    white = _mat("trim_white", TRIM_COLOUR)
+    cfg = PADDOCK_SLAB
+    host = bpy.data.objects.get("bldg_" + cfg["id"])
+    if host and cfg["id"] in rings:
+        h = tops[cfg["id"]]
+        v, f = _prism(_offset(rings[cfg["id"]], cfg["overhang_m"]), h - cfg["thick_m"], h + 0.2)
+        _part("bldg_paddock_slab", v, f, white, host)
+    cfg = E_SIGN
+    host = bpy.data.objects.get("bldg_" + cfg["id"])
+    if host and cfg["id"] in rings and cfg["toward"] in rings:
+        r, h = rings[cfg["id"]], tops[cfg["id"]]
+        c = Vector((sum(x for x, _ in r) / len(r), sum(y for _, y in r) / len(r), 0))
+        t = rings[cfg["toward"]]
+        ct = Vector((sum(x for x, _ in t) / len(t), sum(y for _, y in t) / len(t), 0))
+        face = (ct - c).normalized()
+        # put the sign near the roof edge that faces the street
+        reach = max((Vector((x, y, 0)) - c).dot(face) for x, y in r) - 3.0
+        p = c + face * reach
+        side = Vector((-face.y, face.x, 0)) * (cfg["width_m"] / 2)
+        th = face * 0.15
+        z0, z1 = h + cfg["post_m"], h + cfg["post_m"] + cfg["height_m"]
+        quad = [(p - side - th).to_2d(), (p + side - th).to_2d(), (p + side + th).to_2d(), (p - side + th).to_2d()]
+        v, f = _prism([tuple(q) for q in quad], z0, z1)
+        _part("bldg_e_sign", v, f, _mat("sign_uph", (40, 96, 108)), host)
+        for k in (-0.8, 0.8):
+            q = p + side * k
+            v, f = _prism([(q.x - .15, q.y - .15), (q.x + .15, q.y - .15), (q.x + .15, q.y + .15), (q.x - .15, q.y + .15)], h, z0)
+            _part("bldg_e_sign_post", v, f, _mat("garden_flagpole", GARDEN_COLOURS["flagpole"]), host)
+
+
 # ------------------------------------------------------------------ building D detail
 
 def _grid_axes():
@@ -1412,6 +1475,7 @@ def dress(feats, proj, cam_iso, cam_top, target, data_dir):
     extra += _detail_d(feats, proj)
     _towers(feats, proj)
     extra += _court(feats, proj)
+    _street_details(proj, data_dir)
     g_rings, g_segs = _garden(proj, data_dir)
     _lawn()
     track_rings = _track()

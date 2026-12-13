@@ -146,10 +146,10 @@
    "properties": {
     "id": "paddock",
     "name": "Paddock",
-    "height_m": 15.2,
+    "height_m": 10.0,
     "roof_peak_m": null,
     "style": "brick_white",
-    "note": "Long block along the toll road. Split from OSM way w661054033 (which also covers E); south edge from satellite. 4 floors, estimate",
+    "note": "Long block along the toll road. Split from OSM way w661054033 (which also covers E); south edge from satellite. Street view 13 Dec: cream ground floor, green glass band above, white overhanging roof slab; about 10 m",
     "replaces": "w661054033"
    }
   },

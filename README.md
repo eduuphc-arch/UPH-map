@@ -300,3 +300,12 @@ It won't overwrite your event pins.
 - The Basketball Court is a semi-indoor hall: glass walls 7 m high between brick pillars every 8.5 m, with white
   bases, caps, fascia and plinth, under one arched metal roof that spans from the garden side to the back and
   overhangs 1.5 m (`COURT` in `dress_campus.py`).
+
+### Annex, E, Paddock and C from street view (13 Dec)
+
+- **Paddock** is about 10 m: a cream ground floor with white-framed windows, a band of green glass above it and a
+  white roof slab that overhangs 1.8 m (`PADDOCK_SLAB` in `dress_campus.py`). Its height is in `extra_blocks.geojson`.
+- **E** has the "UPH College" sign on its roof, at the edge facing the toll road (`E_SIGN`).
+- **C** (viewer): two brick floors with white bands at the bottom, four floors of green glass with white vertical fins,
+  and a solid white top floor.
+- **Annex** (viewer): white, with brick bands under the windows on the lower five floors and plain white upper floors.
