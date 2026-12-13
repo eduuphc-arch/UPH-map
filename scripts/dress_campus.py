@@ -536,7 +536,7 @@ def _extra_blocks(proj, data_dir):
 
 PADDOCK_SLAB = {"id": "paddock", "overhang_m": 1.8, "thick_m": 1.3}   # white roof slab overhanging the glass band
 PADDOCK_SIGN = {"id": "paddock", "near": "e", "width_m": 15.0, "z0_m": 3.5, "z1_m": 12.5, "depth_m": 2.6}   # "UPH Global Campus" panel
-E_SIGN = {"id": "e", "toward": "paddock", "width_m": 11.0, "height_m": 2.4, "post_m": 1.4}   # "UPH College" sign on E's roof
+E_SIGN = {"id": "e", "toward": "paddock", "from_end_m": 10.0, "width_m": 11.0, "height_m": 2.4, "post_m": 1.4}   # "UPH College" sign on E's roof
 
 
 def _offset(ring, d):
@@ -607,13 +607,11 @@ def _street_details(proj, data_dir):
     host = bpy.data.objects.get("bldg_" + cfg["id"])
     if host and cfg["id"] in rings and cfg["toward"] in rings:
         r, h = rings[cfg["id"]], tops[cfg["id"]]
-        c = Vector((sum(x for x, _ in r) / len(r), sum(y for _, y in r) / len(r), 0))
-        t = rings[cfg["toward"]]
-        ct = Vector((sum(x for x, _ in t) / len(t), sum(y for _, y in t) / len(t), 0))
-        face = (ct - c).normalized()
-        # put the sign near the roof edge that faces the street
-        reach = max((Vector((x, y, 0)) - c).dot(face) for x, y in r) - 3.0
-        p = c + face * reach
+        vt, vs = _grid_axes()
+        ts = [Vector((x, y, 0)).dot(vt) for x, y in r]
+        ss = [Vector((x, y, 0)).dot(vs) for x, y in r]
+        face = vs                                   # towards the toll road (drone photo 13 Dec)
+        p = vt * (max(ts) - cfg["from_end_m"]) + vs * (max(ss) - 2.0)
         side = Vector((-face.y, face.x, 0)) * (cfg["width_m"] / 2)
         th = face * 0.15
         z0, z1 = h + cfg["post_m"], h + cfg["post_m"] + cfg["height_m"]
@@ -631,10 +629,7 @@ def _street_details(proj, data_dir):
 
 GYM = {"centre": (34.0, 117.0), "length_m": 24.0, "depth_m": 7.5, "bulge_m": 3.0, "stilts_m": 3.6, "top_m": 8.4}
 COLLEGE_WALL = {"length_m": 13.0, "height_m": 3.2, "gap_m": 4.0, "from_north_m": 4.0}
-CANOPIES = [   # glass canopies on white steel over walkways (scene x, y), from the virtual-tour screenshots
-    {"pts": [(-112, 152), (-114, 136), (-117, 118)], "width_m": 3.6, "z_m": 3.4,
-     "note": "behind the UPH sign, from C / MYC towards B (tour photos 3, 5, 9)"},
-]
+CANOPIES = []   # free-standing glass canopies on white posts: {"pts": [(x, y), ...], "width_m", "z_m"}
 
 
 def _gym():
@@ -648,8 +643,8 @@ def _gym():
         pts = []
         for i in range(n + 1):
             u = -L / 2 + L * i / n
-            w = b * (1 - (2 * u / L) ** 2)        # curved front, bulging towards the garden (south-west)
-            p = c + vt * u - vs * (w + off)
+            w = b * (1 - (2 * u / L) ** 2)        # curved front, bulging north-east towards the pool
+            p = c + vt * u + vs * (w + off)
             pts.append((p.x, p.y))
         return pts
     front, back = arc(D / 2), arc(-D / 2)
@@ -709,6 +704,100 @@ def _college_wall():
     v, f = _prism(panel, 1.0, 2.3)
     _part("bldg_college_sign", v, f, _mat("sign_college", (30, 80, 110)), host)
     return [ring]
+
+
+COURT_CANOPIES = [   # glass roofs over the gaps between the Basketball Court and its neighbours (drone photo 13 Dec)
+    {"to": "w661054035", "side": "west", "z_court_m": 7.4, "z_far_m": 6.4},    # MYC
+    {"to": "e", "side": "north", "z_court_m": 7.4, "z_far_m": 6.4},            # E
+    {"to": "x_8floor", "side": "east", "z_court_m": 7.4, "z_far_m": 6.4},     # Annex (only where they face each other)
+]
+ENTRANCE_CANOPY = {"host": "w661054035", "z_m": 7.2, "out_m": 7.0, "west_m": 4.0, "east_m": 9.0}   # canteen entrance at MYC / C
+
+
+def _glass_roof(name, corners, zs, posts, host):
+    """A glass roof (corners: 4 plan points, zs: their heights) with grey steel edge beams and posts."""
+    glass = _mat("canopy_glass", (200, 225, 226))
+    steel = _mat("canopy_steel", (120, 128, 132))
+    v = [(x, y, z) for (x, y), z in zip(corners, zs)]
+    roof = _part(name, v, [(0, 1, 2, 3), (3, 2, 1, 0)], glass, host)
+    pv, pf = [], []
+    def box(a, b, t=0.14):
+        a, b = Vector(a), Vector(b)
+        d = (b - a).normalized()
+        side = d.cross(Vector((0, 0, 1)))
+        if side.length < 1e-3:
+            side = Vector((1, 0, 0))
+        side = side.normalized() * t
+        upv = d.cross(side).normalized() * t
+        q = [a - side - upv, a + side - upv, a + side + upv, a - side + upv, b - side - upv, b + side - upv, b + side + upv, b - side + upv]
+        k = len(pv)
+        pv.extend(tuple(x) for x in q)
+        pf.extend(tuple(i + k for i in f) for f in [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    for i in range(4):
+        box(v[i], v[(i + 1) % 4])
+    for (x, y), z in posts:
+        box((x, y, 0), (x, y, z), 0.18)
+    _part(name + "_steel", pv, pf, steel, roof)
+    return roof
+
+
+def _court_canopies():
+    court = _host(COURT["host"])
+    if not court:
+        return
+    vt, vs = _grid_axes()
+    def ts(ob):
+        pts = [ob.matrix_world @ v.co for v in ob.data.vertices]
+        return [p.dot(vt) for p in pts], [p.dot(vs) for p in pts]
+    ct, cs = ts(court)
+    P = lambda t, s: tuple((vt * t + vs * s).to_2d())
+    for k, cfg in enumerate(COURT_CANOPIES):
+        nb = _host(cfg["to"]) or bpy.data.objects.get("bldg_" + cfg["to"])
+        if not nb:
+            continue
+        nt, ns = ts(nb)
+        if cfg["side"] == "east":
+            a, b = max(ct), min(nt)                     # court's east face, neighbour's west face
+            s0, s1 = max(min(cs), min(ns)), min(max(cs), max(ns))
+            if not 0.5 < b - a < 25 or s1 - s0 < 5:
+                continue
+            corners = [P(a, s0), P(b, s0), P(b, s1), P(a, s1)]
+            posts = [(P((a + b) / 2, s), (cfg["z_court_m"] + cfg["z_far_m"]) / 2) for s in (s0 + 1, (s0 + s1) / 2, s1 - 1)]
+            zs = [cfg["z_court_m"], cfg["z_far_m"], cfg["z_far_m"], cfg["z_court_m"]]
+            if _ring_area(corners) < 0:
+                corners, zs = corners[::-1], zs[::-1]
+            _glass_roof(f"canopy_court_{k + 1}", corners, zs, posts, None)
+            continue
+        if cfg["side"] == "west":
+            a, b = max(nt), min(ct)                     # neighbour's east face, court's west face
+            s0, s1 = max(min(cs), min(ns)), min(max(cs), max(ns))
+            if not 0.5 < b - a < 25 or s1 - s0 < 5:
+                continue
+            corners = [P(b, s0), P(b, s1), P(a, s1), P(a, s0)]
+            posts = [(P((a + b) / 2, s), (cfg["z_court_m"] + cfg["z_far_m"]) / 2) for s in (s0 + 1, (s0 + s1) / 2, s1 - 1)]
+        else:
+            a, b = min(ns), max(cs)                     # neighbour's south face, court's north face
+            t0, t1 = max(min(ct), min(nt)), min(max(ct), max(nt))
+            if not 0.5 < a - b < 25 or t1 - t0 < 5:
+                continue
+            corners = [P(t0, b), P(t1, b), P(t1, a), P(t0, a)]
+            posts = [(P(t, (a + b) / 2), (cfg["z_court_m"] + cfg["z_far_m"]) / 2) for t in (t0 + 1, (t0 + t1) / 2, t1 - 1)]
+        zs = [cfg["z_court_m"], cfg["z_court_m"], cfg["z_far_m"], cfg["z_far_m"]]
+        if _ring_area(corners) < 0:
+            corners, zs = corners[::-1], zs[::-1]
+        _glass_roof(f"canopy_court_{k + 1}", corners, zs, posts, None)
+    cfg = ENTRANCE_CANOPY
+    host = _host(cfg["host"])
+    if host:
+        ht, hs = ts(host)
+        t0, s0 = min(ht), min(hs)
+        tw, te, so = t0 - cfg["west_m"], t0 + cfg["east_m"], s0 - cfg["out_m"]
+        corners = [P(tw, so), P(te, so), P(te, s0), P(tw, s0)]
+        z = cfg["z_m"]
+        zs = [z - 0.4, z - 0.4, z, z]
+        if _ring_area(corners) < 0:
+            corners, zs = corners[::-1], zs[::-1]
+        _glass_roof("canopy_myc_entrance", corners, zs, [(P(te - 0.3, so + 0.3), z - 0.4), (P(tw + 0.3, so + 0.3), z - 0.4)], host)
 
 
 def _canopies():
@@ -873,7 +962,8 @@ def _towers(feats, proj):
             _part(host.name + "_mast", v, f, steel, host)
 
 
-COURT = {"host": "w661054036", "eave_m": 7.0, "rise_m": 6.0, "overhang_m": 1.5, "bay_m": 8.5,
+COURT = {"host": "w661054036", "inset_west_m": 8.0, "inset_north_m": 8.0,   # OSM outline includes the glass-roofed gaps to MYC and E
+         "eave_m": 7.0, "rise_m": 6.0, "overhang_m": 1.5, "bay_m": 8.5,
          "pillar_m": 1.0, "base_m": 1.1, "cap_m": 1.0, "fascia_m": 1.1, "seg": 20}
 
 
@@ -887,6 +977,16 @@ def _court(feats, proj):
     ts = [Vector((x, y, 0)).dot(vt) for x, y in ring]
     ss = [Vector((x, y, 0)).dot(vs) for x, y in ring]
     t0, t1, s0, s1 = min(ts), max(ts), min(ss), max(ss)
+    # pull the hall in from MYC (west) and E (north); the strips become glass canopies (_court_canopies)
+    t0, s1 = t0 + cfg["inset_west_m"], s1 - cfg["inset_north_m"]
+    inv = host.matrix_world.inverted()
+    for v in host.data.vertices:
+        w = host.matrix_world @ v.co
+        t, sv = w.dot(vt), w.dot(vs)
+        t, sv = max(t, t0), min(sv, s1)
+        q = vt * t + vs * sv
+        v.co = inv @ Vector((q.x, q.y, w.z))
+    host.data.update()
 
     def P(t, s, z):
         p = vt * t + vs * s
@@ -1390,28 +1490,49 @@ def _trees(feats, proj, extra_rings=(), extra_segs=()):
     meshes = []
     # rain trees: tall trunk, wide flattened canopy (the quad is shaded by these)
     # (photos: trunks fork low and lean, canopies sit 8-14 m up and spread wide)
-    for i, (crown_col, r) in enumerate((("crown_a", 6.8), ("crown_b", 5.6))):
+    # organic crowns: a few lumpy clumps of leaves at different heights instead of one flat dome
+    crnd = random.Random(TREE_SEED + 1)
+    for i, (crown_col, r) in enumerate((("crown_a", 6.8), ("crown_b", 5.6), ("crown_a", 6.0), ("crown_b", 7.2))):
         bm = bmesh.new()
         bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.55, radius2=0.3, depth=TREE_TRUNK_M,
                               matrix=Matrix.Translation((0, 0, TREE_TRUNK_M / 2)))
-        for lean in (-1, 1):                  # two leaning limbs up into the crown
-            bmesh.ops.create_cone(bm, cap_ends=True, segments=5, radius1=0.3, radius2=0.18, depth=r * 0.9,
-                                  matrix=Matrix.Translation((lean * r * 0.22, 0, TREE_TRUNK_M + r * 0.25))
-                                  @ Matrix.Rotation(math.radians(32 * lean), 4, "Y"))
-        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r,
-                                   matrix=Matrix.Translation((0, 0, TREE_TRUNK_M + r * 0.55)) @ Matrix.Diagonal((1, 1, 0.34, 1)))
+        limbs = 3 + i % 2
+        clumps = []
+        for k in range(limbs):                # limbs fork from the trunk and lean out into the clumps
+            a = math.tau * k / limbs + crnd.uniform(-0.4, 0.4)
+            lean = crnd.uniform(28, 42)
+            L = r * crnd.uniform(0.75, 1.0)
+            bmesh.ops.create_cone(bm, cap_ends=True, segments=5, radius1=0.32, radius2=0.16, depth=L,
+                                  matrix=Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((L * 0.5 * math.sin(math.radians(lean)), 0,
+                                         TREE_TRUNK_M - 0.6 + L * 0.5 * math.cos(math.radians(lean)))) @ Matrix.Rotation(math.radians(lean), 4, "Y"))
+            d = L * math.sin(math.radians(lean)) * 1.05
+            clumps.append((math.cos(a) * d, math.sin(a) * d, TREE_TRUNK_M + L * math.cos(math.radians(lean)) * 0.9))
+        clumps = [(x, y, z, r * crnd.uniform(0.42, 0.55)) for x, y, z in clumps]
+        clumps.append((crnd.uniform(-0.8, 0.8), crnd.uniform(-0.8, 0.8), TREE_TRUNK_M + r * 0.6, r * 0.55))   # crown top
+        for k in range(5 + i % 3):            # smaller leaf clusters fill in between, at uneven heights
+            a, d = crnd.uniform(0, math.tau), r * crnd.uniform(0.25, 0.85)
+            clumps.append((math.cos(a) * d, math.sin(a) * d,
+                           TREE_TRUNK_M + r * crnd.uniform(0.15, 0.7) - d * 0.25, r * crnd.uniform(0.3, 0.42)))
+        first = len(bm.verts)
+        for cx, cy, cz, cr in clumps:
+            bmesh.ops.create_icosphere(bm, subdivisions=3, radius=cr,
+                                       matrix=Matrix.Translation((cx, cy, cz)) @ Matrix.Diagonal((1, 1, crnd.uniform(0.7, 0.85), 1)))
+        bm.verts.ensure_lookup_table()
+        for v in bm.verts[first:]:            # soft bumps in the leaf mass, not facets
+            v.co += Vector((crnd.uniform(-1, 1), crnd.uniform(-1, 1), crnd.uniform(-0.6, 0.6))) * r * 0.03
         me = bpy.data.meshes.new(f"tree_{i}")
         bm.to_mesh(me)
         bm.free()
         me.materials.append(_mat("trunk", COLOURS["trunk"]))
         me.materials.append(_mat(crown_col, COLOURS[crown_col]))
         for p in me.polygons:
-            p.material_index = 1 if p.center.z > TREE_TRUNK_M + 0.6 else 0
+            p.material_index = 1 if min(p.vertices) >= first else 0
+            p.use_smooth = p.material_index == 1
         meshes.append(me)
 
     n = 0
     for p in bed_trees:                  # a tree in every planting bed
-        ob = bpy.data.objects.new(f"tree_{n:04d}", meshes[n % 2])
+        ob = bpy.data.objects.new(f"tree_{n:04d}", meshes[n % len(meshes)])
         ob.location = (p[0], p[1], 0)
         c_trees.objects.link(ob)
         n += 1
@@ -1433,7 +1554,7 @@ def _trees(feats, proj, extra_rings=(), extra_segs=()):
                 continue
             if segs.near(p):
                 continue
-            ob = bpy.data.objects.new(f"tree_{n:04d}", meshes[n % 2])
+            ob = bpy.data.objects.new(f"tree_{n:04d}", meshes[n % len(meshes)])
             ob.location = (p[0], p[1], 0)
             sc = rnd.uniform(0.8, 1.3)
             ob.scale = (sc, sc, sc)
@@ -1628,6 +1749,7 @@ def dress(feats, proj, cam_iso, cam_top, target, data_dir):
     extra += _gym()
     extra += _college_wall()
     _canopies()
+    _court_canopies()
     g_rings, g_segs = _garden(proj, data_dir)
     _lawn()
     track_rings = _track()

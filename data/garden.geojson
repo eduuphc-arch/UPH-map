@@ -2207,66 +2207,6 @@
   {
    "type": "Feature",
    "geometry": {
-    "type": "Point",
-    "coordinates": [
-     106.61113282,
-     -6.22869515
-    ]
-   },
-   "properties": {
-    "kind": "bed",
-    "radius_m": 1.8,
-    "note": "purple planting bed round a tree. Position approximate"
-   }
-  },
-  {
-   "type": "Feature",
-   "geometry": {
-    "type": "Point",
-    "coordinates": [
-     106.61141295,
-     -6.22877654
-    ]
-   },
-   "properties": {
-    "kind": "bed",
-    "radius_m": 1.8,
-    "note": "purple planting bed round a tree. Position approximate"
-   }
-  },
-  {
-   "type": "Feature",
-   "geometry": {
-    "type": "Point",
-    "coordinates": [
-     106.6111509,
-     -6.22884889
-    ]
-   },
-   "properties": {
-    "kind": "bed",
-    "radius_m": 1.8,
-    "note": "purple planting bed round a tree. Position approximate"
-   }
-  },
-  {
-   "type": "Feature",
-   "geometry": {
-    "type": "Point",
-    "coordinates": [
-     106.61087076,
-     -6.22860471
-    ]
-   },
-   "properties": {
-    "kind": "bed",
-    "radius_m": 1.8,
-    "note": "purple planting bed round a tree. Position approximate"
-   }
-  },
-  {
-   "type": "Feature",
-   "geometry": {
     "type": "Polygon",
     "coordinates": [
      [

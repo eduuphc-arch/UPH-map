@@ -328,3 +328,14 @@ It won't overwrite your event pins.
 - Viewer facades: MYC has an open ground-floor arcade with brick piers, a glass first floor and brick floors with
   white bands and window strips; the Annex (pool side) has a white ground floor, two open corridor floors with
   railings, brick floors and white upper floors.
+
+### Drone shot over the court, canopies, trees (13 Dec)
+
+- The glass canopy across HOPE and C is removed (`CANOPIES` is empty).
+- **Basketball Court**: the OSM outline includes the glass-roofed gaps to MYC and E, so the hall is pulled in 8 m
+  from both sides (`inset_west_m`, `inset_north_m` in `COURT`) and those strips are glass canopies on steel posts
+  (`COURT_CANOPIES`). An Annex-side canopy is configured too, but is only built where the court and Annex face each other.
+- **MYC / C entrance canopy** at MYC's south-west corner, from the canopy photo (`ENTRANCE_CANOPY`).
+- **MYC** is 5 floors (19 m) from the drone shot; **E**'s top floors are a white breeze-block screen (viewer).
+- The **UPH College** roof sign sits at E's east end, facing the toll road. The **gym** curve is flipped.
+- **Trees**: no purple beds; crowns are clusters of smooth leaf clumps on forked limbs instead of one flat dome.
