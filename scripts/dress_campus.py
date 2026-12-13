@@ -34,7 +34,7 @@ TREE_TRUNK_M = 6.5            # clear trunk height of the rain trees
 
 LABEL_SIZE_M = 9.0            # text height for building labels; single letters (B, D, F) get 1.5x
 LABEL_GAP_M = 8.0             # how far a label floats above its roof
-LABEL_SKIP = {"Grandstand"}
+LABEL_SKIP = set()           # building names left unlabelled
 LABEL_OFFSETS = {"Basketball Court": (10, -24), "Pool": (-16, 6)}  # nudge a label (x, y metres) when labels collide  # named in heights.csv but left unlabelled on the render (crowds Futsal Court)
 LIGHT_DIRECTION = (-0.55, 0.35, -0.76)  # Workbench sun; z must be negative or the whole scene renders in shadow
 
@@ -325,6 +325,127 @@ def _track():
             me.materials.append(m)
         ob.data = me
     return [_stadium(TRACK["outer_r"] + 2.0)]      # keep trees off the track
+
+
+def _ribbon(pts, w, z, closed=False):
+    """Flat strip of width w along a polyline (x, y) at height z."""
+    n = len(pts)
+    verts, faces = [], []
+    for i, (x, y) in enumerate(pts):
+        a = pts[i - 1] if (i > 0 or closed) else pts[i]
+        b = pts[(i + 1) % n] if (i < n - 1 or closed) else pts[i]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / L * w / 2, dx / L * w / 2
+        verts += [(x + nx, y + ny, z), (x - nx, y - ny, z)]
+    for i in range(n if closed else n - 1):
+        j = (i + 1) % n
+        faces.append((2 * i, 2 * j, 2 * j + 1, 2 * i + 1))
+    return verts, faces
+
+
+def _field_markings():
+    """Lane lines on the track, football pitch lines and goals on the field (white)."""
+    col = _col("Sports details")
+    for ob in list(col.objects):
+        bpy.data.objects.remove(ob, do_unlink=True)
+    white = _mat("line_white", (246, 246, 240))
+    verts, faces = [], []
+
+    def add(v, f):
+        k = len(verts)
+        verts.extend(v)
+        faces.extend(tuple(i + k for i in face) for face in f)
+
+    z_track, z_field = 0.10, 0.12
+    lanes = 6
+    for i in range(lanes + 1):
+        r = TRACK["inner_r"] + 0.3 + i * (TRACK["outer_r"] - TRACK["inner_r"] - 0.6) / lanes
+        add(*_ribbon(_stadium(r), 0.18, z_track, closed=True))
+    cx, cy = TRACK["centre"]
+    a = math.radians(TRACK["axis_deg"])
+    u, v = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+    P = lambda s, t: (cx + s * u[0] + t * v[0], cy + s * u[1] + t * v[1])
+    L, W = 100.0, 64.0
+    def rect(s0, s1, t0, t1):
+        add(*_ribbon([P(s0, t0), P(s1, t0), P(s1, t1), P(s0, t1)], 0.2, z_field, closed=True))
+    rect(-L / 2, L / 2, -W / 2, W / 2)
+    add(*_ribbon([P(0, -W / 2), P(0, W / 2)], 0.2, z_field))
+    add(*_ribbon([P(9.15 * math.cos(math.tau * i / 40), 9.15 * math.sin(math.tau * i / 40)) for i in range(40)], 0.2, z_field, closed=True))
+    for e in (-1, 1):
+        rect(e * L / 2, e * (L / 2 - 16.5), -20.15, 20.15)
+        rect(e * L / 2, e * (L / 2 - 5.5), -9.16, 9.16)
+    me = bpy.data.meshes.new("field_lines")
+    me.from_pydata(verts, [], faces)
+    me.materials.append(white)
+    ob = bpy.data.objects.new("field_lines", me)
+    col.objects.link(ob)
+    # goals: two posts and a crossbar at each end
+    gv, gf = [], []
+    for e in (-1, 1):
+        for t in (-3.66, 3.66):
+            x, y = P(e * L / 2, t)
+            v_, f_ = _prism([(x - .08, y - .08), (x + .08, y - .08), (x + .08, y + .08), (x - .08, y + .08)], 0, 2.44)
+            k = len(gv); gv += v_; gf += [tuple(i + k for i in f) for f in f_]
+        (x0, y0), (x1, y1) = P(e * L / 2, -3.66), P(e * L / 2, 3.66)
+        k = len(gv)
+        gv += [(x0, y0, 2.36), (x1, y1, 2.36), (x1, y1, 2.52), (x0, y0, 2.52)]
+        gf += [(k, k + 1, k + 2, k + 3)]
+    me = bpy.data.meshes.new("field_goals")
+    me.from_pydata(gv, [], gf)
+    me.materials.append(white)
+    ob = bpy.data.objects.new("field_goals", me)
+    col.objects.link(ob)
+
+
+def _stand_canopy():
+    """Row of white membrane barrel vaults on top of the Soccer Stand (drone photo of the stand)."""
+    host = next((o for o in bpy.data.collections["Buildings"].objects if o.get("osm_id") == "w661054032"), None)
+    if not host:
+        return
+    ws = [host.matrix_world @ v.co for v in host.data.vertices]
+    top = max(w.z for w in ws)
+    pts = [(w.x, w.y) for w in ws if abs(w.z - top) < 0.01]
+    best = None
+    for i in range(len(pts)):
+        for j in range(i + 1, len(pts)):
+            ang = math.atan2(pts[j][1] - pts[i][1], pts[j][0] - pts[i][0])
+            ca, sa = math.cos(ang), math.sin(ang)
+            ss = [x * ca + y * sa for x, y in pts]
+            ts = [-x * sa + y * ca for x, y in pts]
+            area = (max(ss) - min(ss)) * (max(ts) - min(ts))
+            if best is None or area < best[0]:
+                best = (area, ang, min(ss), max(ss), min(ts), max(ts))
+    _, ang, s0, s1, t0, t1 = best
+    if s1 - s0 < t1 - t0:
+        ang += math.pi / 2
+        ca, sa = math.cos(ang), math.sin(ang)
+        ss = [x * ca + y * sa for x, y in pts]; ts = [-x * sa + y * ca for x, y in pts]
+        s0, s1, t0, t1 = min(ss), max(ss), min(ts), max(ts)
+    ca, sa = math.cos(ang), math.sin(ang)
+    W = lambda s, t, z: (s * ca - t * sa, s * sa + t * ca, z)
+    n_bays = max(1, round((s1 - s0) / 8.5))
+    bay = (s1 - s0) / n_bays
+    rise, seg = 1.8, 10
+    verts, faces = [], []
+    for b in range(n_bays):
+        k0 = len(verts)
+        for k in range(seg + 1):
+            s = s0 + b * bay + bay * k / seg
+            z = top + 0.6 + rise * math.sin(math.pi * k / seg)
+            verts += [W(s, t0 - 1.0, z), W(s, t1 + 1.0, z)]
+        for k in range(seg):
+            i = k0 + 2 * k
+            faces.append((i, i + 2, i + 3, i + 1))
+        # masts between bays
+    for b in range(n_bays + 1):
+        s = s0 + b * bay
+        for t in (t0 - 1.0, t1 + 1.0):
+            x, y, _ = W(s, t, 0)
+            v_, f_ = _prism([(x - .15, y - .15), (x + .15, y - .15), (x + .15, y + .15), (x - .15, y + .15)], top, top + rise + 1.6)
+            k = len(verts); verts += v_; faces += [tuple(i + k for i in f) for f in f_]
+    _part("bldg_stand_canopy", verts, faces, _mat("membrane_white", (248, 248, 244)), host)
+    host["detail_top"] = top + rise + 1.6
 
 
 def _paths():
@@ -1122,6 +1243,8 @@ def dress(feats, proj, cam_iso, cam_top, target, data_dir):
     g_rings, g_segs = _garden(proj, data_dir)
     _lawn()
     track_rings = _track()
+    _field_markings()
+    _stand_canopy()
     _paths()
     _pool()
     n_trees = _trees(feats, proj, extra + g_rings + track_rings, g_segs)

@@ -6,9 +6,9 @@ w661054036,Basketball Court,yes,university,3871,,15.2,estimate,,10,"drone 12 Dec
 w661054034,C,yes,university,2361,,15.2,estimate,,26,confirmed 12 Dec: Building C; Grand Chapel on floors 6-7
 w661054037,D,yes,university,2040,,15.2,estimate,5,,"drone 12 Dec confirmed: brick, green hipped roof, spire + arched entrance (spire is in extra_blocks.geojson)"
 w661054035,MYC,yes,university,2036,,15.2,estimate,,,MYC still to confirm
-w632857054,Dormitory,yes,dormitory,1827,,30.4,estimate,9,,"drone 12 Dec: ~9 floors, brick + white; name Dormitory from OSM tag, check"
+w632857054,G,yes,dormitory,1827,,30.4,estimate,9,,"Building G (dormitory); drone 12 Dec: ~9 floors, brick + white; name Dormitory from OSM tag, check"
 w661054038,,yes,university,1639,,15.2,estimate,,0.6,drone 12 Dec: open-air pool deck at ground level with bleachers; pool drawn by dress_campus.py
-w661054032,Grandstand,yes,stadium,1159,,11.4,estimate,,9,"drone 12 Dec confirmed: brick base, white membrane canopy"
+w661054032,Soccer Stand,yes,stadium,1159,,11.4,estimate,,9,"drone 12 Dec confirmed: brick base, white membrane canopy"
 w632857051,F,yes,university,1157,13,50.6,osm height,,,"drone 12 Dec confirmed: 13-floor glass tower, terracotta frame"
 w173551665,A,yes,university,867,11,42.8,osm height,,50.6,12 Dec: as tall as F (skyscraper level); Building A octagon tower
 w661054039,,yes,university,482,,15.2,estimate,,,confirmed 12 Dec: square part of Building A (labelled on the octagon)

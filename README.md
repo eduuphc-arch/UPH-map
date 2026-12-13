@@ -271,9 +271,17 @@ It won't overwrite your event pins.
 - Checked against Google Earth: the car park south of D now runs about 60 m further south (a new "Car park
   (south part)" area in `data/garden.geojson`).
 
-### Bazaar, path beside B, eagle (13 Dec)
+### Bazaar, garden path to B, eagle, more realistic viewer (13 Dec)
 
-- The Bazaar area is a rectangle on the campus grid, with open grass (no trees) behind it.
-- The red strip beside B is now a 4 m path along B's east side that leads to the car park south of D.
-- The eagle monument moved about 7 m towards D, off the path junction.
+- The Bazaar area is a rectangle on the campus grid in front of B, with open grass (no trees) behind it.
+- A straight garden path runs past the west side of the Bazaar and joins B's covered walkway (traced from a sketch).
+- The eagle monument stands just off the path, north of the Bazaar, where the sketch marks it.
 - Lawn areas in `garden.geojson` now keep trees off them.
+- The football pitch has white markings (lanes, halfway line, centre circle, boxes, goals), and the Soccer Stand
+  has its row of white arched canopies. The dormitory is labelled **G (Dormitory)**.
+- The web viewer adds procedural textures when the model loads: facades per building (F's teal glass grid, the
+  Annex's white, glass and brick bands, the white breeze-block screen on E and Paddock, brick for D, MYC and G),
+  roofs (green metal on D, corrugated metal on the halls, concrete slabs), grass, asphalt, pavers, herringbone,
+  water and a striped pitch, plus leafy tree crowns and soft reflections on glass. Nothing in `campus.glb` changes;
+  the mapping is in `applyRealism()` in `index.html`. Labels that would overlap a nearer one are hidden until you
+  move the view.

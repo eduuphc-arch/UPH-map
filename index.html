@@ -80,13 +80,14 @@ button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 const $ = id => document.getElementById(id);
 const MODEL = 'output/campus.glb', MODEL_JSON = 'output/campus.gltf.json', CSV = 'data/heights.csv';
 const ISO = {az:242, el:35.264, dist:620}, TOP = {az:180, el:89.9, dist:700};
 
 // Display names for the label anchors baked into the model.
-const NAMES = {a:'A',b:'B',c:'C',d:'D',e:'E',f:'F',annex:'Annex',myc:'MYC',paddock:'Paddock',dormitory:'Dormitory',
+const NAMES = {a:'A',b:'B',c:'C',d:'D',e:'E',f:'F',annex:'Annex',myc:'MYC',paddock:'Paddock',g:'G (Dormitory)',soccer_stand:'Soccer Stand',
   basketball_court:'Basketball Court',futsal_court:'Futsal Court',field_and_track:'Field & track',parking:'Parking',pool:'Pool',
   ctx_dynaplast:'Dynaplast',ctx_menara_matahari:'Menara Matahari'};
 const AREA = new Set(['field_and_track','parking','pool']);
@@ -102,6 +103,9 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 view.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
+// soft sky reflections for glass and water
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.35;
 const camera = new THREE.PerspectiveCamera(35, 1, 1, 6000);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -109,7 +113,7 @@ controls.maxPolarAngle = THREE.MathUtils.degToRad(88);
 controls.minDistance = 40; controls.maxDistance = 1800;
 controls.screenSpacePanning = false;
 
-scene.add(new THREE.HemisphereLight(0xf4fbff, 0x8a9a7a, 1.6));
+scene.add(new THREE.HemisphereLight(0xf4fbff, 0x8a9a7a, 1.25));
 const sun = new THREE.DirectionalLight(0xfff3dd, 2.4);
 sun.position.set(-260, 420, 180);
 sun.castShadow = true;
@@ -169,6 +173,7 @@ function onModel(gltf){
   model.traverse(o => {
     if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; }
   });
+  applyRealism(model);
   // Floating label meshes in the file face one fixed camera; draw HTML labels at their anchors instead.
   const remove = [];
   model.children.forEach(o => {
@@ -223,6 +228,164 @@ loader.load(MODEL, onModel, progress, () => {
   }, progress, failed);
 });
 
+// ---------- realism: procedural textures, mapped in world metres ----------
+const TRACK = {cx:132.5, cy:3.0, axis:71.0};     // same as TRACK in dress_campus.py
+let seed = 12345;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const texCache = {}, matCache = {};
+function canvasTex(key, w, h, draw){
+  if (texCache[key]) return texCache[key];
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); seed = 12345; draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return texCache[key] = t;
+}
+function speckle(g, w, h, amt, n, sz = 2){
+  for (let i = 0; i < n; i++){
+    const v = (rnd() - .5) * amt;
+    g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(0,0,0,${-v})`;
+    g.fillRect(rnd() * w, rnd() * h, sz * (0.5 + rnd()), sz * (0.5 + rnd()));
+  }
+}
+const fill = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+function glassGrad(g, x, y, w, h, top, bot){
+  const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, top); gr.addColorStop(1, bot);
+  g.fillStyle = gr; g.fillRect(x, y, w, h);
+}
+function brickCourses(g, x0, y0, w, h, base, rows, cols){
+  fill(g, '#d9d2c6', x0, y0, w, h);
+  const bh = h / rows, bw = w / cols;
+  for (let r = 0; r < rows; r++) for (let c = -1; c < cols + 1; c++){
+    const x = x0 + c * bw + (r % 2 ? bw / 2 : 0), y = y0 + r * bh;
+    const k = 0.86 + rnd() * 0.22;
+    g.fillStyle = `rgb(${base[0]*k|0},${base[1]*k|0},${base[2]*k|0})`;
+    g.fillRect(Math.max(x0, x + 1), y + 1, Math.min(bw - 2, x0 + w - x - 1), bh - 2);
+  }
+}
+// One tile = one bay wide and one storey high (canvas top = top of the storey).
+const FACADES = {
+  glass_f:   {bay:1.6, floor:3.8, draw(g, w, h){ glassGrad(g, 0, 0, w, h, '#7fc4bb', '#3f8f86'); fill(g, 'rgba(20,60,60,.35)', 0, h*.78, w, h*.22); fill(g, '#eef1ee', 0, 0, w, 5); fill(g, '#eef1ee', 0, 0, 5, h); g.fillStyle='rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(w*.15,0); g.lineTo(w*.55,0); g.lineTo(w*.2,h*.7); g.lineTo(0,h*.7); g.fill(); }},
+  dark_glass:{bay:1.6, floor:3.6, draw(g, w, h){ glassGrad(g, 0, 0, w, h, '#3d5a5c', '#1c2e31'); fill(g, '#8a9898', 0, 0, w, 4); fill(g, '#8a9898', 0, 0, 4, h); g.fillStyle='rgba(255,255,255,.12)'; g.fillRect(w*.1,0,w*.25,h*.6); }},
+  hope_glass:{bay:1.8, floor:3.8, draw(g, w, h){ glassGrad(g, 0, 0, w, h, '#78b8ae', '#3c7f77'); fill(g, '#dfe6e2', 0, 0, w, 5); fill(g, '#dfe6e2', 0, 0, 5, h); }},
+  annex:     {bay:3.2, floor:3.8, draw(g, w, h){ brickCourses(g, 0, h*.55, w, h*.45, [150,78,58], 6, 4); fill(g, '#f3f2ee', 0, 0, w, h*.2); glassGrad(g, w*.06, h*.2, w*.88, h*.35, '#9fd3cb', '#5f9f98'); fill(g, '#f3f2ee', w*.48, h*.2, w*.04, h*.35); fill(g, '#f3f2ee', 0, h*.53, w, h*.04); }},
+  screen:    {bay:2.0, floor:2.0, draw(g, w, h){ fill(g, '#f1efe9', 0, 0, w, h); const n = 5, cw = w/n; for (let i=0;i<n;i++) for (let j=0;j<n;j++){ fill(g, '#6d726f', i*cw+cw*.22, j*cw+cw*.22, cw*.56, cw*.56); fill(g, '#9aa09c', i*cw+cw*.22, j*cw+cw*.22, cw*.56, cw*.12); } speckle(g, w, h, .06, 300); }},
+  myc:       {bay:3.6, floor:3.8, draw(g, w, h){ brickCourses(g, 0, 0, w, h, [156,82,60], 10, 5); fill(g, '#f3f1ec', 0, 0, w, h*.14); fill(g, '#f3f1ec', w*.12, h*.3, w*.76, h*.44); glassGrad(g, w*.15, h*.33, w*.7, h*.38, '#a9d5cf', '#5e9c96'); }},
+  white_box: {bay:3.0, floor:3.8, draw(g, w, h){ fill(g, '#eceae4', 0, 0, w, h); fill(g, '#cfccc4', 0, 0, w, 3); fill(g, '#cfccc4', 0, 0, 3, h); glassGrad(g, w*.1, h*.35, w*.8, h*.3, '#8fb9b4', '#4f7f7a'); speckle(g, w, h, .05, 300); }},
+  dorm:      {bay:3.4, floor:3.2, draw(g, w, h){ brickCourses(g, 0, 0, w, h, [140,72,54], 10, 5); fill(g, '#f4f3ef', 0, h*.84, w, h*.16); fill(g, '#f4f3ef', w*.2, h*.18, w*.6, h*.56); glassGrad(g, w*.24, h*.22, w*.52, h*.48, '#b9e0d6', '#6fa79c'); fill(g, '#f4f3ef', w*.49, h*.22, w*.02, h*.48); }},
+  beige:     {bay:3.6, floor:3.8, draw(g, w, h){ fill(g, '#d9ccb0', 0, 0, w, h); speckle(g, w, h, .06, 400); fill(g, '#f1ece0', 0, h*.7, w, h*.05); glassGrad(g, w*.08, h*.3, w*.84, h*.38, '#59656a', '#2c3438'); fill(g, '#cbbd9f', w*.49, h*.3, w*.02, h*.38); }},
+  hall:      {bay:1.0, floor:4.0, draw(g, w, h){ fill(g, '#c4cbc8', 0, 0, w, h); for (let i=0;i<4;i++) fill(g, 'rgba(0,0,0,.08)', i*w/4, 0, w/8, h); glassGrad(g, 0, 0, w, h*.25, '#8fc3bb', '#5f9a93'); }},
+  brick:     {bay:2.0, floor:1.0, draw(g, w, h){ brickCourses(g, 0, 0, w, h, [150,70,50], 12, 8); }},
+  brick_d:   {bay:2.0, floor:1.0, draw(g, w, h){ brickCourses(g, 0, 0, w, h, [148,62,42], 12, 8); }},
+  cream:     {bay:3.2, floor:3.4, draw(g, w, h){ fill(g, '#e9e1cf', 0, 0, w, h); glassGrad(g, w*.2, h*.25, w*.6, h*.45, '#6e7f86', '#3a464b'); fill(g, '#fbf8f0', w*.18, h*.7, w*.64, h*.05); }},
+  context:   {bay:3.0, floor:3.4, draw(g, w, h){ fill(g, '#dcdad3', 0, 0, w, h); speckle(g, w, h, .07, 300); glassGrad(g, w*.15, h*.25, w*.7, h*.45, '#8197a0', '#4d5f67'); }},
+  concrete:  {bay:4.0, floor:4.0, draw(g, w, h){ fill(g, '#cfcbc2', 0, 0, w, h); speckle(g, w, h, .08, 900); }},
+};
+const SURFACES = {
+  roof_concrete: {tile:10, draw(g, w, h){ fill(g, '#cfccc4', 0, 0, w, h); for (let i=0;i<14;i++){ g.fillStyle=`rgba(90,85,75,${.04+rnd()*.06})`; g.beginPath(); g.arc(rnd()*w, rnd()*h, 15+rnd()*45, 0, 7); g.fill(); } speckle(g, w, h, .10, 4000); g.strokeStyle='rgba(60,55,50,.22)'; g.lineWidth=3; g.strokeRect(0,0,w,h); g.beginPath(); g.moveTo(w/2,0); g.lineTo(w/2,h); g.moveTo(0,h/2); g.lineTo(w,h/2); g.lineWidth=1.5; g.stroke(); }},
+  roof_metal:    {tile:4, draw(g, w, h){ fill(g, '#bfc4c3', 0, 0, w, h); for (let i=0;i<16;i++){ fill(g, 'rgba(255,255,255,.35)', i*w/16, 0, w/40, h); fill(g, 'rgba(0,0,0,.16)', i*w/16+w/32, 0, w/48, h); } fill(g,'rgba(0,0,0,.12)',0,h-3,w,3); }},
+  leaves:        {tile:3, draw(g, w, h){ fill(g, '#7a7a7a', 0, 0, w, h); for (let i=0;i<1400;i++){ const k=rnd(); g.fillStyle=`rgb(${120+k*135|0},${120+k*135|0},${120+k*135|0})`; g.beginPath(); g.ellipse(rnd()*w, rnd()*h, 4+rnd()*7, 2+rnd()*4, rnd()*3, 0, 7); g.fill(); } }},
+  roof_green:    {tile:3, draw(g, w, h){ fill(g, '#5f9e86', 0, 0, w, h); for (let i=0;i<12;i++){ fill(g, 'rgba(255,255,255,.14)', i*w/12, 0, w/40, h); fill(g, 'rgba(0,0,0,.10)', i*w/12+w/24, 0, w/60, h); } }},
+  roof_terra:    {tile:6, draw(g, w, h){ fill(g, '#b9765a', 0, 0, w, h); speckle(g, w, h, .08, 1500); }},
+  roof_tiles:    {tile:3, draw(g, w, h){ fill(g, '#8e3a2b', 0, 0, w, h); for (let r=0;r<10;r++) for (let c=0;c<10;c++){ const k=.85+rnd()*.3; g.fillStyle=`rgb(${160*k|0},${68*k|0},${50*k|0})`; g.beginPath(); g.arc(c*w/10+(r%2?w/20:0), r*h/10+h/10, w/20, Math.PI, 0); g.fill(); } }},
+  roof_dark:     {tile:6, draw(g, w, h){ fill(g, '#5c6567', 0, 0, w, h); speckle(g, w, h, .06, 1200); }},
+  grass:   {tile:14, draw(g, w, h){ fill(g, '#9cbf7f', 0, 0, w, h); for (let i=0;i<60;i++){ const k=rnd(); g.fillStyle=`rgba(${70+k*40|0},${120+k*40|0},${50},.10)`; g.beginPath(); g.arc(rnd()*w, rnd()*h, 20+rnd()*60, 0, 7); g.fill(); } speckle(g, w, h, .12, 9000, 2); }},
+  ground:  {tile:16, draw(g, w, h){ fill(g, '#dcd9cf', 0, 0, w, h); speckle(g, w, h, .06, 5000); }},
+  asphalt: {tile:10, draw(g, w, h){ fill(g, '#a6a7a3', 0, 0, w, h); speckle(g, w, h, .12, 12000, 1.5); }},
+  road:    {tile:10, draw(g, w, h){ fill(g, '#8d8f8d', 0, 0, w, h); speckle(g, w, h, .12, 12000, 1.5); }},
+  track:   {tile:4, draw(g, w, h){ fill(g, '#c0603d', 0, 0, w, h); speckle(g, w, h, .14, 6000, 1.5); }},
+  pavers:  {tile:1.6, draw(g, w, h){ fill(g, '#c9b6a4', 0, 0, w, h); const n=6; for (let r=0;r<n;r++) for (let c=0;c<n;c++){ const k=.85+rnd()*.25; g.fillStyle=`rgb(${178*k|0},${104*k|0},${82*k|0})`; g.fillRect(c*w/n+(r%2?w/(2*n):0)+2, r*h/n+2, w/n-4, h/n-4); } }},
+  paving:  {tile:2, draw(g, w, h){ fill(g, '#cbbcae', 0, 0, w, h); const n=4; for (let r=0;r<n;r++) for (let c=0;c<n;c++){ const k=.88+rnd()*.2; g.fillStyle=`rgb(${200*k|0},${160*k|0},${136*k|0})`; g.fillRect(c*w/n+2, r*h/n+2, w/n-4, h/n-4); } }},
+  herring: {tile:2.4, draw(g, w, h){ fill(g, '#b9a79a', 0, 0, w, h); const s=w/8; for (let i=-8;i<16;i++) for (let j=-8;j<16;j++){ const k=.82+rnd()*.3; g.fillStyle=`rgb(${176*k|0},${92*k|0},${70*k|0})`; g.save(); g.translate((i+j)*s, (j-i)*s); if ((i+j)%2){ g.fillRect(1,1,2*s-2,s-2);} else { g.fillRect(1,1,s-2,2*s-2);} g.restore(); } }},
+  water:   {tile:6, draw(g, w, h){ glassGrad(g, 0, 0, w, h, '#5fb8d6', '#3d93b8'); for (let i=0;i<40;i++){ g.strokeStyle='rgba(255,255,255,.18)'; g.lineWidth=2; g.beginPath(); const x=rnd()*w,y=rnd()*h; g.moveTo(x,y); g.quadraticCurveTo(x+20,y-6,x+40,y); g.stroke(); } for (let i=0;i<8;i++) fill(g,'rgba(255,255,255,.5)',0,i*h/8,w,2); }},
+  pitch:   {tile:10, draw(g, w, h){ fill(g, '#5f9a4a', 0, 0, w/2, h); fill(g, '#6fab57', w/2, 0, w/2, h); speckle(g, w, h, .1, 5000, 1.5); }},
+};
+const FACADE_BY_NODE = {bldg_f:'glass_f', bldg_a:'dark_glass', bldg_menara_dynaplast:'dark_glass', bldg_menara_cimb_niaga:'dark_glass', bldg_x_8floor:'annex', bldg_e:'screen',
+  bldg_paddock:'screen', bldg_myc:'myc', bldg_c:'white_box', bldg_g:'dorm', bldg_b:'beige', bldg_basketball_court:'hall',
+  bldg_futsal_court:'brick', bldg_soccer_stand:'brick', bldg_x_red_roofs:'cream', bldg_w661054038:'concrete'};
+const ROOF_BY_MAT = {MAT_glass_terra_roof:'roof_terra', MAT_red_roof_roof:'roof_tiles', MAT_brick_green_roof:'roof_green',
+  MAT_court_hall_roof:'roof_metal', MAT_sports_hall_roof:'roof_metal', MAT_brick_white_roof:'roof_metal', MAT_beige_roof:'roof_concrete',
+  MAT_dark_glass_roof:'roof_dark', MAT_white_box_roof:'roof_concrete', MAT_context_roof:'roof_concrete', MAT_deck_roof:'roof_concrete'};
+const GROUND_BY_MAT = {MAT_lawn:'grass', MAT_grass:'grass', MAT_ground:'ground', MAT_parking:'asphalt', MAT_garden_parking:'asphalt',
+  MAT_road:'road', MAT_track_run:'track', MAT_path_brick:'pavers', MAT_garden_paving:'paving', MAT_garden_herringbone:'herring',
+  MAT_pool:'water', MAT_pitch:'pitch'};
+
+function texMat(key, spec, extra = {}){
+  if (matCache[key]) return matCache[key];
+  const map = canvasTex(key, 256, 256, spec.draw);
+  return matCache[key] = new THREE.MeshStandardMaterial({map, roughness:0.88, metalness:0, ...extra});
+}
+// Give the mesh UVs in world metres: walls run along the wall (u) and up (v); flat faces use plan x/y.
+function worldUV(mesh, sx, sy, mode){
+  let g = mesh.geometry;
+  if (g.index) g = g.toNonIndexed();
+  mesh.updateWorldMatrix(true, false);
+  const pos = g.attributes.position, n = pos.count, uv = new Float32Array(n * 2), m = mesh.matrixWorld;
+  const P = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nr = new THREE.Vector3();
+  const ca = Math.cos(THREE.MathUtils.degToRad(TRACK.axis)), sa = Math.sin(THREE.MathUtils.degToRad(TRACK.axis));
+  for (let i = 0; i + 2 < n; i += 3){
+    for (let k = 0; k < 3; k++) P[k].fromBufferAttribute(pos, i + k).applyMatrix4(m);
+    nr.crossVectors(e1.subVectors(P[1], P[0]), e2.subVectors(P[2], P[0])).normalize();
+    const wall = Math.abs(nr.y) < 0.6, L = Math.hypot(nr.x, nr.z) || 1;
+    for (let k = 0; k < 3; k++){
+      const p = P[k]; let u, v;
+      if (mode === 'axis'){ const X = p.x - TRACK.cx, Y = -p.z - TRACK.cy; u = (X*ca + Y*sa) / sx; v = (-X*sa + Y*ca) / sy; }
+      else if (wall && mode === 'facade'){ u = (p.x * -nr.z + p.z * nr.x) / L / sx; v = p.y / sy; }
+      else if (mode === 'box'){ const ax = Math.abs(nr.x), ay = Math.abs(nr.y), az = Math.abs(nr.z);
+        if (ay >= ax && ay >= az){ u = p.x / sx; v = -p.z / sy; } else if (ax > az){ u = p.z / sx; v = p.y / sy; } else { u = p.x / sx; v = p.y / sy; } }
+      else { u = p.x / sx; v = -p.z / sy; }
+      uv[(i + k) * 2] = u; uv[(i + k) * 2 + 1] = v;
+    }
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  mesh.geometry = g;
+}
+const CROWNS = [];
+function applyRealism(root){
+  root.children.forEach(top => top.traverse(o => {
+    if (!o.isMesh || Array.isArray(o.material)) return;
+    const mn = o.material.name || '', node = top.name;
+    if (mn.startsWith('MAT_crown')){
+      if (!CROWNS.length) for (let i = 0; i < 6; i++){
+        const c = o.material.clone(); const k = 0.82 + i * 0.07;
+        c.color.setRGB(o.material.color.r * k * (1 + (i % 2) * .08), o.material.color.g * k, o.material.color.b * k * (1 - (i % 3) * .06));
+        c.roughness = 0.95; c.flatShading = false; c.map = canvasTex('leaves', 256, 256, SURFACES.leaves.draw); CROWNS.push(c);
+      }
+      let hsh = 0; for (const ch of node) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
+      worldUV(o, 3, 3, 'box');
+      o.geometry.computeVertexNormals();
+      o.material = CROWNS[Math.abs(hsh) % CROWNS.length];
+      return;
+    }
+    if (GROUND_BY_MAT[mn]){
+      const key = GROUND_BY_MAT[mn], spec = SURFACES[key];
+      const extra = key === 'water' ? {roughness:0.15, metalness:0.1} : {};
+      worldUV(o, spec.tile, spec.tile, key === 'pitch' ? 'axis' : 'plan');
+      o.material = texMat(key, spec, extra);
+      return;
+    }
+    if (!node.startsWith('bldg_')) return;
+    if (mn.endsWith('_roof')){
+      const key = ROOF_BY_MAT[mn]; if (!key) return;
+      const spec = SURFACES[key];
+      worldUV(o, spec.tile, spec.tile, 'plan');
+      o.material = texMat(key, spec, key === 'roof_dark' ? {roughness:0.4, metalness:0.2} : {});
+      return;
+    }
+    if (mn.endsWith('_wall')){
+      let key = FACADE_BY_NODE[node];
+      if (mn === 'MAT_brick_green_wall') key = 'brick_d';
+      else if (mn === 'MAT_hope_glass_wall') key = 'hope_glass';
+      else if (!key) key = mn === 'MAT_context_wall' ? 'context' : 'concrete';
+      const spec = FACADES[key];
+      const glassy = /glass/.test(key);
+      worldUV(o, spec.bay, spec.floor, 'facade');
+      o.material = texMat('f_' + key, spec, glassy ? {roughness:0.12, metalness:0.35, envMapIntensity:1.6} : {});
+    }
+  }));
+}
+
 // ---------- labels ----------
 function buildLabels(){
   const box = $('labels');
@@ -240,12 +403,21 @@ function buildLabels(){
 }
 const v3 = new THREE.Vector3();
 function placeLabels(){
-  const w = innerWidth, h = innerHeight;
-  labels.forEach(l => {
+  const w = innerWidth, h = innerHeight, shown = [];
+  const vis = labels.map(l => {
     v3.copy(l.pos).project(camera);
-    const on = v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1;
+    return {l, x:(v3.x*.5+.5)*w, y:(-v3.y*.5+.5)*h, z:v3.z, on: v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1};
+  });
+  // nearest first; a label that would sit on top of a nearer one is hidden until the view changes
+  vis.filter(v => v.on).sort((a, b) => (b.l.el.classList.contains('sel') - a.l.el.classList.contains('sel')) || a.z - b.z).forEach(v => {
+    if (!v.l.bw && v.l.el.offsetWidth) v.l.bw = v.l.el.offsetWidth;
+    const bw = v.l.bw || 80, r = {x0:v.x - bw/2, x1:v.x + bw/2, y0:v.y - 32, y1:v.y - 6};
+    v.on = !shown.some(o => r.x0 < o.x1 - 4 && r.x1 > o.x0 + 4 && r.y0 < o.y1 - 2 && r.y1 > o.y0 + 2);
+    if (v.on) shown.push(r);
+  });
+  vis.forEach(({l, x, y, z, on}) => {
     l.el.style.display = on ? '' : 'none';
-    if (on){ l.el.style.transform = `translate(${(v3.x*.5+.5)*w}px,${(-v3.y*.5+.5)*h}px) translate(-50%,calc(-100% - 6px))`; l.el.style.zIndex = String(1000 - Math.round(v3.z * 1000)); }
+    if (on){ l.el.style.transform = `translate(${x}px,${y}px) translate(-50%,calc(-100% - 6px))`; l.el.style.zIndex = String(1000 - Math.round(z * 1000)); }
   });
 }
 
