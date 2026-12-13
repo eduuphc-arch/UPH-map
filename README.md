@@ -316,3 +316,15 @@ It won't overwrite your event pins.
   (`PADDOCK_SIGN` in `dress_campus.py`; the viewer draws the logo and text).
 - Viewer facades: E's brick floors have a white band at each floor line; the Annex has four brick floors with white
   bands under four white floors.
+
+### Virtual-tour screenshots, flowing paths (13 Dec)
+
+- Garden paths: the sketched lines are simplified (Douglas-Peucker, 2.5 m) and drawn as smooth curves through what
+  is left, 3 m wide (`flowing()` in the garden generator). The viewer paves them with fan-pattern cobbles.
+- **Gym**: the curved brick pavilion on white stilts between the garden, the pool and D; its upper floor is the
+  UPH College gym (`GYM` in `dress_campus.py`).
+- **UPH College sign wall**: brick wall with the blue sign beside the gate into the Basketball Court (`COLLEGE_WALL`).
+- **Glass canopy** on white posts behind the UPH sign, from C / MYC towards B (`CANOPIES`; add more there).
+- Viewer facades: MYC has an open ground-floor arcade with brick piers, a glass first floor and brick floors with
+  white bands and window strips; the Annex (pool side) has a white ground floor, two open corridor floors with
+  railings, brick floors and white upper floors.

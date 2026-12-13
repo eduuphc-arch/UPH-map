@@ -629,6 +629,123 @@ def _street_details(proj, data_dir):
             _part("bldg_e_sign_post", v, f, _mat("garden_flagpole", GARDEN_COLOURS["flagpole"]), host)
 
 
+GYM = {"centre": (34.0, 117.0), "length_m": 24.0, "depth_m": 7.5, "bulge_m": 3.0, "stilts_m": 3.6, "top_m": 8.4}
+COLLEGE_WALL = {"length_m": 13.0, "height_m": 3.2, "gap_m": 4.0, "from_north_m": 4.0}
+CANOPIES = [   # glass canopies on white steel over walkways (scene x, y), from the virtual-tour screenshots
+    {"pts": [(-112, 152), (-114, 136), (-117, 118)], "width_m": 3.6, "z_m": 3.4,
+     "note": "behind the UPH sign, from C / MYC towards B (tour photos 3, 5, 9)"},
+]
+
+
+def _gym():
+    """The curved brick pavilion on stilts between the garden and the pool; its upper floor is UPH College's gym."""
+    cfg = GYM
+    vt, vs = _grid_axes()
+    c = Vector((*cfg["centre"], 0))
+    L, D, b = cfg["length_m"], cfg["depth_m"], cfg["bulge_m"]
+    n = 12
+    def arc(off):
+        pts = []
+        for i in range(n + 1):
+            u = -L / 2 + L * i / n
+            w = b * (1 - (2 * u / L) ** 2)        # curved front, bulging towards the garden (south-west)
+            p = c + vt * u - vs * (w + off)
+            pts.append((p.x, p.y))
+        return pts
+    front, back = arc(D / 2), arc(-D / 2)
+    ring = front + back[::-1]
+    if _ring_area(ring) < 0:
+        ring = ring[::-1]
+    z0, z1 = cfg["stilts_m"], cfg["top_m"]
+    me_v, me_f = _prism(ring, z0, z1)
+    me = bpy.data.meshes.new("bldg_gym")
+    me.from_pydata(me_v, [], me_f)
+    me.validate()
+    me.materials.append(_mat("gym_wall", LOOKS["brick_green"][0]))
+    ob = bpy.data.objects.new("bldg_gym", me)
+    bpy.data.collections["Buildings"].objects.link(ob)
+    ob["osm_id"], ob["name"], ob["height_m"], ob["in_campus"] = "gym", "Gym", z1, True
+    ob["height_source"] = "estimate (virtual tour)"
+    white = _mat("trim_white", TRIM_COLOUR)
+    v, f = _prism(_offset(ring, 0.35), z1 - 0.5, z1 + 0.3)
+    _part("bldg_gym_trim", v, f, white, ob)
+    v, f = _prism(_offset(ring, 0.15), z0 - 0.5, z0)
+    _part("bldg_gym_slab", v, f, white, ob)
+    vv, ff = [], []
+    for i in range(0, n + 1, 3):
+        for side in (front, back):
+            x, y = side[i]
+            k = len(vv)
+            pv, pf = _prism([(x - .3, y - .3), (x + .3, y - .3), (x + .3, y + .3), (x - .3, y + .3)], 0, z0 - 0.5)
+            vv += pv
+            ff += [tuple(j + k for j in face) for face in pf]
+    _part("bldg_gym_stilts", vv, ff, white, ob)
+    return [ring]
+
+
+def _college_wall():
+    """Brick wall with the UPH College sign, beside the gate into the Basketball Court (tour photo 11)."""
+    cfg, host = COLLEGE_WALL, _host(COURT["host"])
+    if not host:
+        return []
+    vt, vs = _grid_axes()
+    pts = [Vector(((host.matrix_world @ v.co).x, (host.matrix_world @ v.co).y, 0)) for v in host.data.vertices]
+    t0 = min(p.dot(vt) for p in pts)
+    s1 = max(p.dot(vs) for p in pts)
+    t = t0 - cfg["gap_m"]
+    sa, sb = s1 - cfg["from_north_m"] - cfg["length_m"], s1 - cfg["from_north_m"]
+    P = lambda tt, ss: tuple((vt * tt + vs * ss).to_2d())
+    ring = [P(t - 0.2, sa), P(t + 0.2, sa), P(t + 0.2, sb), P(t - 0.2, sb)]
+    if _ring_area(ring) < 0:
+        ring = ring[::-1]
+    v, f = _prism(ring, 0, cfg["height_m"])
+    wall = _part("bldg_college_wall", v, f, _mat("brick_green_wall", LOOKS["brick_green"][0]), host)
+    v, f = _prism(_offset(ring, 0.1), cfg["height_m"], cfg["height_m"] + 0.25)
+    _part("bldg_college_wall_cap", v, f, _mat("trim_white", TRIM_COLOUR), host)
+    m = 1.0
+    panel = [P(t - 0.35, sa + m), P(t - 0.2, sa + m), P(t - 0.2, sb - m), P(t - 0.35, sb - m)]
+    if _ring_area(panel) < 0:
+        panel = panel[::-1]
+    v, f = _prism(panel, 1.0, 2.3)
+    _part("bldg_college_sign", v, f, _mat("sign_college", (30, 80, 110)), host)
+    return [ring]
+
+
+def _canopies():
+    """Glass walkway canopies on white posts."""
+    glass = _mat("canopy_glass", (200, 225, 226))
+    white = _mat("trim_white", TRIM_COLOUR)
+    for i, cfg in enumerate(CANOPIES):
+        pts = [Vector((x, y, 0)) for x, y in cfg["pts"]]
+        w, z = cfg["width_m"] / 2, cfg["z_m"]
+        vv, ff, pv, pf = [], [], [], []
+        for a, b in zip(pts, pts[1:]):
+            d = (b - a).normalized()
+            nrm = Vector((-d.y, d.x, 0)) * w
+            k = len(vv)
+            vv += [tuple(a - nrm + Vector((0, 0, z))), tuple(b - nrm + Vector((0, 0, z))), tuple(b + nrm + Vector((0, 0, z + 0.3))), tuple(a + nrm + Vector((0, 0, z + 0.3)))]
+            ff += [(k, k + 1, k + 2, k + 3), (k + 3, k + 2, k + 1, k)]
+            for e0, e1 in ((a - nrm, b - nrm), (a + nrm, b + nrm)):          # white edge beams
+                kk = len(pv)
+                dd = Vector((-d.y, d.x, 0)) * 0.12
+                zz = z + (0.3 if e0 == a + nrm else 0)
+                v = [tuple(e0 - dd + Vector((0, 0, zz - 0.25))), tuple(e1 - dd + Vector((0, 0, zz - 0.25))), tuple(e1 + dd + Vector((0, 0, zz - 0.25))), tuple(e0 + dd + Vector((0, 0, zz - 0.25))),
+                     tuple(e0 - dd + Vector((0, 0, zz + 0.05))), tuple(e1 - dd + Vector((0, 0, zz + 0.05))), tuple(e1 + dd + Vector((0, 0, zz + 0.05))), tuple(e0 + dd + Vector((0, 0, zz + 0.05)))]
+                pv += v
+                pf += [tuple(x + kk for x in face) for face in [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]]
+            L = (b - a).length
+            for j in range(int(L // 5) + 1):
+                q = a + d * min(L, j * 5)
+                for side in (-0.8, 0.8):
+                    r = q + nrm * side
+                    kk = len(pv)
+                    v, f = _prism([(r.x - .12, r.y - .12), (r.x + .12, r.y - .12), (r.x + .12, r.y + .12), (r.x - .12, r.y + .12)], 0, z)
+                    pv += v
+                    pf += [tuple(x + kk for x in face) for face in f]
+        ob = _part(f"canopy_{i + 1:02d}", vv, ff, glass, None)
+        _part(f"canopy_{i + 1:02d}_posts", pv, pf, white, ob)
+
+
 # ------------------------------------------------------------------ building D detail
 
 def _grid_axes():
@@ -1508,6 +1625,9 @@ def dress(feats, proj, cam_iso, cam_top, target, data_dir):
     _towers(feats, proj)
     extra += _court(feats, proj)
     _street_details(proj, data_dir)
+    extra += _gym()
+    extra += _college_wall()
+    _canopies()
     g_rings, g_segs = _garden(proj, data_dir)
     _lawn()
     track_rings = _track()
