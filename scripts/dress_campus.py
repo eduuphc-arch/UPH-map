@@ -581,6 +581,86 @@ def _prism(ring, z0, z1):
     return verts, faces
 
 
+GLASS_TOWERS = {"w173551665": "A", "w661054040": "Dynaplast"}   # octagonal blue glass towers: glass pyramid roof and spire
+MATAHARI = {"host": "w173551663", "podium_frac": 0.46, "inset": 0.8, "crown_inset": 0.62, "crown_m": 6.0}
+
+
+def _host(osm_id):
+    return next((o for o in bpy.data.objects if o.type == "MESH" and o.get("osm_id") == osm_id
+                 and o.name.startswith("bldg_")), None)
+
+
+def _shrink(ring, k):
+    cx = sum(x for x, _ in ring) / len(ring)
+    cy = sum(y for _, y in ring) / len(ring)
+    return [(cx + (x - cx) * k, cy + (y - cy) * k) for x, y in ring], (cx, cy)
+
+
+def _foot(feats, proj, osm_id):
+    b = next((b for b in feats["buildings"] if b["osm_id"] == osm_id), None)
+    rings = _rings(b["rings"], proj) if b else None
+    if not rings:
+        return None
+    r = [tuple(p) for p in rings[0]]
+    if math.dist(r[0], r[-1]) < 1e-6:
+        r = r[:-1]
+    return r if _ring_area(r) > 0 else r[::-1]
+
+
+def _pyramid(ring, z, rise, apex=None):
+    cx = sum(x for x, _ in ring) / len(ring)
+    cy = sum(y for _, y in ring) / len(ring)
+    n = len(ring)
+    verts = [(x, y, z) for x, y in ring] + [(cx, cy, z + rise)]
+    faces = [(i, (i + 1) % n, n) for i in range(n)] + [tuple(range(n - 1, -1, -1))]
+    return verts, faces
+
+
+def _towers(feats, proj):
+    """A and Dynaplast: glass pyramid roof with a spire. Menara Matahari: podium, set-back tower and crown."""
+    glass_roof = _mat("tower_glass_roof", (150, 178, 196))
+    steel = _mat("garden_flagpole", GARDEN_COLOURS.get("flagpole", (60, 60, 64)))
+    for osm_id in GLASS_TOWERS:
+        host, ring = _host(osm_id), _foot(feats, proj, osm_id)
+        if not host or not ring:
+            continue
+        top = max((host.matrix_world @ v.co).z for v in host.data.vertices)
+        span = max(math.dist(a, b) for a in ring for b in ring)
+        rise = span * 0.22
+        v, f = _pyramid(_shrink(ring, 0.97)[0], top, rise)
+        _part(host.name + "_roof", v, f, glass_roof, host)
+        sq, (cx, cy) = _shrink([(-0.35, -0.35), (0.35, -0.35), (0.35, 0.35), (-0.35, 0.35)], 1)
+        v, f = _prism([(x + cx + sum(p[0] for p in ring) / len(ring), y + cy + sum(p[1] for p in ring) / len(ring)) for x, y in sq],
+                      top + rise - 1, top + rise + 9)
+        _part(host.name + "_spire", v, f, steel, host)
+    cfg = MATAHARI
+    host, ring = _host(cfg["host"]), _foot(feats, proj, cfg["host"])
+    if host and ring:
+        top = max((host.matrix_world @ v.co).z for v in host.data.vertices)
+        pod = top * cfg["podium_frac"]
+        for v in host.data.vertices:              # the full footprint stops at the podium
+            if v.co.z > pod:
+                v.co.z = pod
+        host.data.update()
+        wall, roof = host.data.materials[0], host.data.materials[-1]
+        dark = _mat("window_dark", WINDOW_COLOUR)
+        v, f = _prism(_shrink(ring, 1.01)[0], pod - 4, pod)
+        _part(host.name + "_band", v, f, dark, host)
+        inner = _shrink(ring, cfg["inset"])[0]
+        v, f = _prism(inner, pod, top - cfg["crown_m"])
+        _part(host.name + "_tower", v, f, wall, host)
+        v, f = _prism(_shrink(ring, cfg["inset"] * 1.01)[0], top - cfg["crown_m"] - 5, top - cfg["crown_m"] - 2)
+        _part(host.name + "_band_top", v, f, dark, host)
+        crown = _shrink(ring, cfg["crown_inset"])[0]
+        v, f = _pyramid(crown, top - cfg["crown_m"], cfg["crown_m"])
+        _part(host.name + "_crown", v, f, roof, host)
+        _, (cx, cy) = _shrink(ring, 1)
+        for dx, dy, hgt in ((-3, 1, 14), (2.5, -2, 10), (4, 3, 8)):
+            v, f = _prism([(cx + dx - .4, cy + dy - .4), (cx + dx + .4, cy + dy - .4), (cx + dx + .4, cy + dy + .4), (cx + dx - .4, cy + dy + .4)],
+                          top - 2, top + hgt)
+            _part(host.name + "_mast", v, f, steel, host)
+
+
 def _detail_d(feats, proj):
     """Roofs, tower, entrance, east block, white top storey and windows for D.
     Returns footprints of new parts (kept clear of trees)."""
@@ -1240,6 +1320,7 @@ def dress(feats, proj, cam_iso, cam_top, target, data_dir):
     extra = _extra_blocks(proj, data_dir)
     _style_buildings()
     extra += _detail_d(feats, proj)
+    _towers(feats, proj)
     g_rings, g_segs = _garden(proj, data_dir)
     _lawn()
     track_rings = _track()

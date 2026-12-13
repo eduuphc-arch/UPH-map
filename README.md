@@ -285,3 +285,12 @@ It won't overwrite your event pins.
   water and a striped pitch, plus leafy tree crowns and soft reflections on glass. Nothing in `campus.glb` changes;
   the mapping is in `applyRealism()` in `index.html`. Labels that would overlap a nearer one are hidden until you
   move the view.
+
+### Brick and white facades, the towers (13 Dec)
+
+- Viewer facades: C (the chapel building), MYC, E and the Annex are red brick with white bands and window frames.
+  E's top 2 floors are white with windows; C's top 2 floors (the Grand Chapel) are white.
+- A and Menara Dynaplast are octagonal blue glass towers with a glass pyramid roof and a spire
+  (`GLASS_TOWERS` in `dress_campus.py`).
+- Menara Matahari has a podium to about 46 % of its height with a dark band, a set-back tower above it, a dark band
+  near the top, a crown and masts (`MATAHARI` in `dress_campus.py`).
