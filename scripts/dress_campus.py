@@ -535,7 +535,7 @@ def _extra_blocks(proj, data_dir):
 
 
 PADDOCK_SLAB = {"id": "paddock", "overhang_m": 1.8, "thick_m": 1.3}   # white roof slab overhanging the glass band
-PADDOCK_SIGN = {"id": "paddock", "near": "e", "width_m": 15.0, "z0_m": 3.5, "z1_m": 12.5, "depth_m": 2.6}   # "UPH Global Campus" panel
+PADDOCK_SIGN = {"id": "paddock", "near": "e", "width_m": 15.0, "z0_m": 3.4, "z1_m": 8.6, "depth_m": 2.4}   # "UPH Global Campus" panel on the facade, between the ground floor and the roof slab (walk video 15 Dec)
 E_SIGN = {"id": "e", "toward": "paddock", "from_end_m": 10.0, "width_m": 11.0, "height_m": 2.4, "post_m": 1.4}   # "UPH College" sign on E's roof
 
 
@@ -628,7 +628,7 @@ def _street_details(proj, data_dir):
 
 
 GYM = {"centre": (34.0, 117.0), "length_m": 24.0, "depth_m": 7.5, "bulge_m": 3.0, "stilts_m": 3.6, "top_m": 8.4}
-COLLEGE_WALL = {"length_m": 13.0, "height_m": 3.2, "gap_m": 4.0, "from_north_m": 4.0}
+COLLEGE_WALL = {"length_m": 13.0, "height_m": 3.2, "gap_m": 3.0, "from_north_m": 1.5}   # gap: north of the court face; from_north: east of its west end
 CANOPIES = []   # free-standing glass canopies on white posts: {"pts": [(x, y), ...], "width_m", "z_m"}
 
 
@@ -679,7 +679,7 @@ def _gym():
 
 
 def _college_wall():
-    """Brick wall with the UPH College sign, beside the gate into the Basketball Court (tour photo 11)."""
+    """Brick wall with the UPH College sign, between the Basketball Court and E (tour photo 11, walk video)."""
     cfg, host = COLLEGE_WALL, _host(COURT["host"])
     if not host:
         return []
@@ -687,10 +687,12 @@ def _college_wall():
     pts = [Vector(((host.matrix_world @ v.co).x, (host.matrix_world @ v.co).y, 0)) for v in host.data.vertices]
     t0 = min(p.dot(vt) for p in pts)
     s1 = max(p.dot(vs) for p in pts)
-    t = t0 - cfg["gap_m"]
-    sa, sb = s1 - cfg["from_north_m"] - cfg["length_m"], s1 - cfg["from_north_m"]
+    # it stands in the glass-roofed strip between the court and E, at its west end, its sign facing the court
+    # (walk video 15 Dec, 3:00-3:15: seen ahead on the right when walking north under the MYC canopy; stairs to E beside it)
+    s = s1 + cfg["gap_m"]
+    ta, tb = t0 + cfg["from_north_m"], t0 + cfg["from_north_m"] + cfg["length_m"]
     P = lambda tt, ss: tuple((vt * tt + vs * ss).to_2d())
-    ring = [P(t - 0.2, sa), P(t + 0.2, sa), P(t + 0.2, sb), P(t - 0.2, sb)]
+    ring = [P(ta, s - 0.2), P(tb, s - 0.2), P(tb, s + 0.2), P(ta, s + 0.2)]
     if _ring_area(ring) < 0:
         ring = ring[::-1]
     v, f = _prism(ring, 0, cfg["height_m"])
@@ -698,7 +700,7 @@ def _college_wall():
     v, f = _prism(_offset(ring, 0.1), cfg["height_m"], cfg["height_m"] + 0.25)
     _part("bldg_college_wall_cap", v, f, _mat("trim_white", TRIM_COLOUR), host)
     m = 1.0
-    panel = [P(t - 0.35, sa + m), P(t - 0.2, sa + m), P(t - 0.2, sb - m), P(t - 0.35, sb - m)]
+    panel = [P(ta + m, s - 0.35), P(tb - m, s - 0.35), P(tb - m, s - 0.2), P(ta + m, s - 0.2)]
     if _ring_area(panel) < 0:
         panel = panel[::-1]
     v, f = _prism(panel, 1.0, 2.3)
@@ -716,6 +718,9 @@ ENTRANCE_CANOPY = {"host": "w661054035", "z_m": 7.2, "out_m": 7.0, "west_m": 4.0
 
 def _glass_roof(name, corners, zs, posts, host):
     """A glass roof (corners: 4 plan points, zs: their heights) with grey steel edge beams and posts."""
+    floor = corners if _ring_area(corners) > 0 else corners[::-1]     # grey tiles under the canopy (walk video 15 Dec)
+    v, f = _prism(floor, 0.0, 0.07)
+    _part(f"{name}_floor", v, f, _mat("canopy_tiles", (176, 176, 170)), host)
     glass = _mat("canopy_glass", (200, 225, 226))
     steel = _mat("canopy_steel", (120, 128, 132))
     v = [(x, y, z) for (x, y), z in zip(corners, zs)]
@@ -1255,6 +1260,7 @@ def _garden(proj, data_dir):
     M = {k: _mat("garden_" + k, v) for k, v in GARDEN_COLOURS.items()}
     M["path"] = _mat("path_brick", PATH_COLOUR)
     M["lawn"] = _mat("lawn", COLOURS["lawn"])
+    M["pit"] = _mat("tree_pit", (92, 92, 88))
     rings, segs = [], []
     counts = {}
 
@@ -1390,6 +1396,11 @@ def _garden(proj, data_dir):
                 add("gazebo", v, f, [M["wood"], M["thatch" if thatch else "shingle"], M["brick_base"]], fm)
                 h_ = sz / 2 + 1.0
                 rings.append([(x - h_, y - h_), (x + h_, y - h_), (x + h_, y + h_), (x - h_, y + h_)])
+            elif kind == "tree_pit":
+                r = 0.9
+                v, f = flat([(x - r, y - r), (x + r, y - r), (x + r, y + r), (x - r, y + r)], 0.06)
+                add("tree_pit", v, f, [M["pit"]])
+                bed_trees.append((x, y, float(pr.get("scale") or 0.55)))
             elif kind == "bed":
                 r = float(pr.get("radius_m") or 1.8)
                 v, f = flat([(x + r * math.cos(math.tau * i / 12), y + r * 0.8 * math.sin(math.tau * i / 12)) for i in range(12)], 0.25)
@@ -1534,6 +1545,8 @@ def _trees(feats, proj, extra_rings=(), extra_segs=()):
     for p in bed_trees:                  # a tree in every planting bed
         ob = bpy.data.objects.new(f"tree_{n:04d}", meshes[n % len(meshes)])
         ob.location = (p[0], p[1], 0)
+        if len(p) > 2:                   # young trees: smaller, and not too squat
+            ob.scale = (p[2], p[2], p[2] * 1.15)
         c_trees.objects.link(ob)
         n += 1
     rnd = random.Random(TREE_SEED)

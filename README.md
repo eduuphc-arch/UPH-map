@@ -339,3 +339,17 @@ It won't overwrite your event pins.
 - **MYC** is 5 floors (19 m) from the drone shot; **E**'s top floors are a white breeze-block screen (viewer).
 - The **UPH College** roof sign sits at E's east end, facing the toll road. The **gym** curve is flipped.
 - **Trees**: no purple beds; crowns are clusters of smooth leaf clumps on forked limbs instead of one flat dome.
+
+### Walk videos (15 Dec)
+
+Four walk-around videos (about 25 minutes), read as stills every 3 seconds. Changes from them:
+
+- **D forecourt**: a wide paved forecourt in front of D's arch, out to the ring (`D forecourt` in `garden.geojson`).
+- **Bazaar area**: nine young trees in square pits across the brick field (`tree_pit` points; `scale` sizes the tree).
+- **UPH College wall** stands in the glass-roofed strip between the court and E, at its west end, its sign facing
+  the court; the stairs to E's first floor run beside it (`COLLEGE_WALL`).
+- **Covered strips** between the court and MYC / E are paved with grey tiles (`_glass_roof` adds a floor).
+- **Paddock**: the "UPH Global Campus" panel is on the facade, between the ground floor and the roof slab, not above
+  the roof (`PADDOCK_SIGN`; the viewer draws it for the new 15 x 5.2 m panel).
+- Checked and unchanged: D's tower left of the arch (seen from the garden), the gym on white stilts by the pool,
+  the MYC food junction arcade, the court's arched roof on brick pillars.

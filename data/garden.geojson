@@ -130,7 +130,7 @@
    "properties": {
     "kind": "plaza",
     "surface": "paving",
-    "name": "D forecourt",
+    "name": "",
     "note": "paved ring round the lawn, south of the arch axis, just north of the car park (photo 123551)"
    }
   },
@@ -311,24 +311,24 @@
     "coordinates": [
      [
       [
-       106.61179248,
-       -6.22890767
+       106.61164524,
+       -6.22900685
       ],
       [
-       106.61191448,
-       -6.22886879
+       106.61187246,
+       -6.2290825
       ],
       [
-       106.61193074,
-       -6.22891853
+       106.61197514,
+       -6.22877357
       ],
       [
-       106.61180604,
-       -6.22895742
+       106.61174792,
+       -6.22869792
       ],
       [
-       106.61179248,
-       -6.22890767
+       106.61164524,
+       -6.22900685
       ]
      ]
     ]
@@ -336,8 +336,8 @@
    "properties": {
     "kind": "plaza",
     "surface": "paving",
-    "name": "",
-    "note": "apron in front of D's arch"
+    "name": "D forecourt",
+    "note": "wide paved forecourt in front of D's arch, out to the ring (walk video 15 Dec, 4:15-4:50)"
    }
   },
   {
@@ -2238,6 +2238,141 @@
     "surface": "herringbone",
     "name": "Bazaar area",
     "note": "rectangular herringbone brick field (about 32 x 44 m) on the campus grid, east of the path to B; stage and tents go here (user sketch 13 Dec, photo 123528)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.61120492,
+     -6.22925894
+    ]
+   },
+   "properties": {
+    "kind": "tree_pit",
+    "scale": 0.4,
+    "note": "young tree in a square pit"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.61116472,
+     -6.22937985
+    ]
+   },
+   "properties": {
+    "kind": "tree_pit",
+    "scale": 0.4,
+    "note": "young tree in a square pit"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.61112453,
+     -6.22950076
+    ]
+   },
+   "properties": {
+    "kind": "tree_pit",
+    "scale": 0.4,
+    "note": "young tree in a square pit"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.61128733,
+     -6.22928629
+    ]
+   },
+   "properties": {
+    "kind": "tree_pit",
+    "scale": 0.4,
+    "note": "young tree in a square pit"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.61124713,
+     -6.22940711
+    ]
+   },
+   "properties": {
+    "kind": "tree_pit",
+    "scale": 0.4,
+    "note": "young tree in a square pit"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.61120694,
+     -6.22952794
+    ]
+   },
+   "properties": {
+    "kind": "tree_pit",
+    "scale": 0.4,
+    "note": "young tree in a square pit"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.61136974,
+     -6.22931364
+    ]
+   },
+   "properties": {
+    "kind": "tree_pit",
+    "scale": 0.4,
+    "note": "young tree in a square pit"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.61132955,
+     -6.22943438
+    ]
+   },
+   "properties": {
+    "kind": "tree_pit",
+    "scale": 0.4,
+    "note": "young tree in a square pit"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     106.61128935,
+     -6.22955512
+    ]
+   },
+   "properties": {
+    "kind": "tree_pit",
+    "scale": 0.4,
+    "note": "young tree in a square pit"
    }
   },
   {

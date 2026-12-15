@@ -393,15 +393,15 @@ const SIGNS = {
   MAT_sign_college: {w:11, h:1.3, draw(g, w, h){ const k = 1.3/11; fill(g, '#1f5f86', 0, 0, w, h);
     signText(g, w*.5, h, 'UPH', h*.56, h*.54, '#fff', k); g.save(); g.translate(w*.44, 0); signText(g, w*.56, h, 'COLLEGE', h*.56, h*.54, '#fff', k); g.restore();
     g.save(); g.scale(k, 1); const cx = w/2/k, r = h*.42; g.fillStyle = '#f3efe2'; g.beginPath(); g.arc(cx, h/2, r, 0, 7); g.fill(); g.fillStyle = '#26408a'; g.beginPath(); g.moveTo(cx - r*.7, h*.42); g.lineTo(cx, h*.78); g.lineTo(cx + r*.7, h*.42); g.lineTo(cx, h*.5); g.fill(); g.restore(); }},
-  MAT_sign_global: {w:15, h:9, draw(g, w, h){ const k = 9/15;
+  MAT_sign_global: {w:15, h:5.2, draw(g, w, h){ const k = 5.2/15;   // dark panel on Paddock's facade (walk video 15 Dec)
     fill(g, '#3b3936', 0, 0, w, h); fill(g, '#2c2a28', 0, 0, w, h*.06);
-    g.save(); g.scale(k, 1); const cx = w*.22/k, cy = h*.46, r = h*.2;
+    g.save(); g.scale(k, 1); const cx = w*.17/k, cy = h*.5, r = h*.3;
     g.fillStyle = '#f3efe6'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
     g.fillStyle = '#b8282e'; g.beginPath(); g.arc(cx, cy, r*.82, 0, 7); g.fill();
     g.fillStyle = '#1d2f5c'; g.beginPath(); g.moveTo(cx - r*.6, cy - r*.2); g.lineTo(cx, cy + r*.55); g.lineTo(cx + r*.6, cy - r*.2); g.lineTo(cx, cy - r*.05); g.fill();
     g.restore();
-    g.fillStyle = '#d9d3c6'; g.font = `bold ${h*.42}px Inter, Arial, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.save(); g.scale(k, 1); g.fillText('UPH', w*.38/k, h*.42); g.font = `600 ${h*.11}px Inter, Arial, sans-serif`; g.fillText('GLOBAL CAMPUS', w*.42/k, h*.72); g.restore(); }},
+    g.fillStyle = '#d9d3c6'; g.font = `bold ${h*.5}px Inter, Arial, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.save(); g.scale(k, 1); g.fillText('UPH', w*.32/k, h*.4); g.font = `600 ${h*.14}px Inter, Arial, sans-serif`; g.fillText('GLOBAL CAMPUS', w*.34/k, h*.78); g.restore(); }},
 };
 // UVs for a sign board: each face shows the whole sign, reading left to right from in front of it.
 function signUV(mesh, w, h){
