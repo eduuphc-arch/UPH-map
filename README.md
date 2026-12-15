@@ -353,3 +353,10 @@ Four walk-around videos (about 25 minutes), read as stills every 3 seconds. Chan
   the roof (`PADDOCK_SIGN`; the viewer draws it for the new 15 x 5.2 m panel).
 - Checked and unchanged: D's tower left of the arch (seen from the garden), the gym on white stilts by the pool,
   the MYC food junction arcade, the court's arched roof on brick pillars.
+
+### Pool courtyard (15 Dec)
+
+- Covered walkways round the pool (`POOL_COURT`, `_pool_court()` in `dress_campus.py`): metal roofs on brick
+  pillars with white bases, along D's side of the pool and across the gym end. The floors under them are tiled.
+- The lane between the pool and the Annex is left open: a clear paved path, as it is normally.
+- No spectator seating: the blue seats in the walk video belong to the Basketball Court and were only there for an event.

@@ -708,6 +708,90 @@ def _college_wall():
     return [ring]
 
 
+POOL_COURT = {   # covered walkways round the pool (walk video 15 Dec, 5:36-7:10)
+    "roof_m": 4.2, "fall_m": 0.5, "pillar_m": 0.7, "bay_m": 6.0, "base_m": 0.7,
+    "south_m": 5.6,        # walkway along D's side of the pool, out to D's wall
+    "west_m": 4.6,         # walkway across the gym end of the pool
+    "north_lane_m": 4.3,   # the lane under the Annex is left open: a clear paved path (user, 15 Dec)
+    "gap_m": 0.9,          # pool edge to the line of pillars
+}
+
+
+def _pool_court():
+    """Metal roofs on brick pillars along D's side and the gym end of the pool; the lane under the Annex stays open."""
+    pool = bpy.data.objects.get("area_pool")
+    if not pool:
+        return []
+    cfg = POOL_COURT
+    vt, vs = _grid_axes()
+    pts = [pool.matrix_world @ v.co for v in pool.data.vertices]
+    z0 = min(p.z for p in pts) - 0.05
+    ts, ss = [p.dot(vt) for p in pts], [p.dot(vs) for p in pts]
+    t0, t1, s0, s1 = min(ts), max(ts), min(ss), max(ss)
+    P = lambda t, s_, z=0.0: Vector((*(vt * t + vs * s_).to_2d(), z))
+    brick = _mat("brick_green_wall", LOOKS["brick_green"][0])
+    white = _mat("trim_white", TRIM_COLOUR)
+    roof = _mat("court_hall_roof", LOOKS["court_hall"][1])
+    tiles = _mat("canopy_tiles", (176, 176, 170))
+    zr, fall, pm, g = z0 + cfg["roof_m"], cfg["fall_m"], cfg["pillar_m"], cfg["gap_m"]
+    gym = bpy.data.objects.get("bldg_gym")
+    t_gym = max((gym.matrix_world @ v.co).dot(vt) for v in gym.data.vertices) + 0.4 if gym else t0 - cfg["west_m"]
+
+    def ring(a, b, c, d):          # grid rectangle t a..b, s c..d -> ccw plan ring
+        r = [tuple(P(a, c).to_2d()), tuple(P(b, c).to_2d()), tuple(P(b, d).to_2d()), tuple(P(a, d).to_2d())]
+        return r if _ring_area(r) > 0 else r[::-1]
+
+    roofs, pillars, bases, floors, rings = [], [], [], [], []
+
+    def walkway(name, a, b, c, d, line):
+        """Roof over t a..b, s c..d, falling away from the pool; pillars along `line` (a list of plan points)."""
+        r = ring(a, b, c, d)
+        rings.append(r)
+        fv, ff = _prism(r, z0, z0 + 0.06)
+        floors.append((fv, ff))
+        # mono-pitch roof: high at the pool, low at the far side
+        def zt(x, y):
+            q = Vector((x, y, 0))
+            k = (q.dot(vt) - a) / (b - a) if name == "west" else (q.dot(vs) - c) / (d - c)
+            return zr - fall * (1 - k) if name == "west" else zr - fall * (1 - k)
+        v = [(x, y, zt(x, y)) for x, y in r] + [(x, y, zt(x, y) + 0.18) for x, y in r]
+        f = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+        roofs.append((v, f))
+        for q in line:
+            h = pm / 2
+            pr = [(q.x - h, q.y - h), (q.x + h, q.y - h), (q.x + h, q.y + h), (q.x - h, q.y + h)]
+            pillars.append(_prism(pr, z0, zt(q.x, q.y)))
+            hb = h + 0.12
+            bases.append(_prism([(q.x - hb, q.y - hb), (q.x + hb, q.y - hb), (q.x + hb, q.y + hb), (q.x - hb, q.y + hb)], z0, z0 + cfg["base_m"]))
+
+    def along(a, b, fixed, axis):
+        n = max(1, round((b - a) / cfg["bay_m"]))
+        return [P(a + (b - a) * i / n, fixed) if axis == "t" else P(fixed, a + (b - a) * i / n) for i in range(n + 1)]
+
+    # D's side: pillars at the pool edge, roof back to D's wall
+    sp = s0 - g
+    walkway("south", max(t_gym, t0 - cfg["west_m"]), t1, sp - cfg["south_m"], sp + 0.4, along(max(t_gym, t0 - cfg["west_m"]) + 0.5, t1 - 0.5, sp, "t"))
+    # gym end: pillars at the pool's west edge, roof out to the gym wing
+    tp = t0 - g
+    walkway("west", tp - cfg["west_m"], tp + 0.4, s0 - g, s1, along(s0 + 4, s1 - 0.5, tp, "s"))
+    # the lane under the Annex: paved, open, no roof
+    fv, ff = _prism(ring(tp - cfg["west_m"], t1, s1, s1 + cfg["north_lane_m"]), z0, z0 + 0.06)
+    floors.append((fv, ff))
+
+    def merge(parts):
+        V, F = [], []
+        for v, f in parts:
+            k = len(V)
+            V += list(v)
+            F += [tuple(i + k for i in face) for face in f]
+        return V, F
+    _part("pool_walkway_roof", *merge(roofs), roof, None)
+    _part("pool_walkway_pillars", *merge(pillars), brick, None)
+    _part("pool_walkway_bases", *merge(bases), white, None)
+    _part("pool_deck_tiles", *merge(floors), tiles, None)
+    return rings
+
+
 COURT_CANOPIES = [   # glass roofs over the gaps between the Basketball Court and its neighbours (drone photo 13 Dec)
     {"to": "w661054035", "side": "west", "z_court_m": 7.4, "z_far_m": 6.4},    # MYC
     {"to": "e", "side": "north", "z_court_m": 7.4, "z_far_m": 6.4},            # E
@@ -1770,6 +1854,7 @@ def dress(feats, proj, cam_iso, cam_top, target, data_dir):
     _stand_canopy()
     _paths()
     _pool()
+    extra += _pool_court()          # needs the pool
     n_trees = _trees(feats, proj, extra + g_rings + track_rings, g_segs)
     _frame_cameras(feats, proj, cam_iso, cam_top, target)
     _labels(cam_iso)
