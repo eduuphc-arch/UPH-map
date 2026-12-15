@@ -647,9 +647,9 @@ def _inside(pt, ring):
     return c
 
 
-COLLEGE_WALL = {"length_m": 13.0, "height_m": 3.2, "from_north_m": 0.5,   # along the court's west edge, facing MYC (user sketch 15 Dec)
-                "stair_m": 6.0, "stair_w": 1.6, "rise_m": 4.0}                  # stairs up to E1, rising north from the wall's end
-LOBBY = {"west_gap_m": 0.3, "width_m": 4.2, "height_m": 3.6}   # UPH College lobby doors on E's south face, at the MYC end of the strip
+COLLEGE_WALL = {"length_m": 13.0, "height_m": 3.2, "from_north_m": 4.5,   # along the court's west edge, facing MYC (user sketch 15 Dec)
+                "stair_m": 7.4, "stair_w": 2.4, "rise_m": 4.0}                  # stairs to E1: rising north from the wall's end
+LOBBY = {"depth_m": 4.4, "height_m": 3.3, "bays": 3}   # glass front under the top of the stairs and the landing (walk video 3:24-3:51)
 CANOPIES = []   # free-standing glass canopies on white posts: {"pts": [(x, y), ...], "width_m", "z_m"}
 
 
@@ -821,54 +821,66 @@ def _college_wall():
     v, f = _prism(rect(t - 0.35, t - 0.2, sa + 1.0, sb - 1.0), 0.9, 2.9)   # 11 x 2 m: the logo's proportions
     _part("bldg_college_sign", v, f, _mat("logo_college", (0, 94, 98)), host)
 
-    # stairs to E1: in line with the wall, rising north from its end towards E
+    # stairs to E1 (walk video 3:24-3:48, user photos 15 Dec): just west of the wall line, rising north from the
+    # wall's end; solid white side wall on the MYC side, black handrail on the court side; landing at E1 in front
+    # of a wood-slat wall carrying the logo
     eo = bpy.data.objects.get("bldg_e")
     epts = [eo.matrix_world @ v.co for v in eo.data.vertices] if eo else []
-    s_e = min(p.dot(vs) for p in epts) if epts else sb + cfg["stair_m"] + 1
-    L, W, H, n = min(cfg["stair_m"], s_e - sb - 1.0), cfg["stair_w"] / 2, cfg["rise_m"], 20
-    tc = t - 0.2 - W - 0.1                        # stair centre line, just west of the wall line
+    s_e = min(p.dot(vs) for p in epts) if epts else sb + cfg["stair_m"] + 3
+    L, Wd, H, n = cfg["stair_m"], cfg["stair_w"], cfg["rise_m"], 22
+    te_ = t - 0.2                                 # stair's east edge = the wall's west face
+    tw_ = te_ - Wd
+    s_a = sb + 0.2
+    s_top = s_a + L
+    lc = LOBBY
+    zl = lc["height_m"]
+    s_glass = s_a + L * (zl + 0.3) / H            # from here the stair is high enough for the lobby's glass front
     sv, sf, wv, wf, rv, rf = [], [], [], [], [], []
     for i in range(n):
-        lo, hi = sb + 0.2 + L * i / n, sb + 0.2 + L * (i + 1) / n
+        lo, hi = s_a + L * i / n, s_a + L * (i + 1) / n
         z = H * (i + 1) / n
-        add(sv, sf, _prism(rect(tc - W, tc + W, lo, hi), z - 0.12, z))
-    for side in (-1, 1):
-        tt = tc + side * (W + 0.1)
-        for i in range(n):
-            lo, hi = sb + 0.2 + L * i / n, sb + 0.2 + L * (i + 1) / n
-            z = H * (i + 1) / n
-            add(wv, wf, _prism(rect(tt - 0.1, tt + 0.1, lo, hi), max(0, z - 0.6), z + 0.1))
-        a_, b_ = Vector(P(tt, sb + 0.2)), Vector(P(tt, sb + 0.2 + L))
-        d = Vector(P(0.04, 0)) - Vector(P(0, 0))
-        q = [(a_.x, a_.y, 1.0), (b_.x, b_.y, H + 1.0)]
-        v_ = [(x - d.x, y - d.y, z) for x, y, z in q] + [(x + d.x, y + d.y, z) for x, y, z in q]
-        v_ += [(x, y, z + 0.06) for x, y, z in v_]
-        add(rv, rf, (v_, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]))
-        for i in range(0, n + 1, 4):
-            ss = sb + 0.2 + L * i / n
-            add(rv, rf, _prism(rect(tt - 0.03, tt + 0.03, ss - 0.03, ss + 0.03), H * i / n, H * i / n + 1.0))
-    add(wv, wf, _prism(rect(tc - W - 0.2, tc + W + 0.2, sb + 0.2 + L, s_e), H - 0.3, H))   # landing at E1
+        add(sv, sf, _prism(rect(tw_, te_, lo, hi), z - 0.12, z))
+        # MYC side: a solid white wall, from the ground where the stair is low, above the lobby's fascia further up
+        add(wv, wf, _prism(rect(tw_ - 0.15, tw_, lo, hi), 0 if hi <= s_glass else zl, z + 1.0))
+        add(wv, wf, _prism(rect(tw_, te_, lo, hi), max(0.0, z - 0.45) if hi <= s_glass else max(zl, z - 0.45), z - 0.12))
+    a_, b_ = Vector(P(te_ - 0.05, s_a)), Vector(P(te_ - 0.05, s_top))
+    d = Vector(P(0.04, 0)) - Vector(P(0, 0))
+    q = [(a_.x, a_.y, 1.0), (b_.x, b_.y, H + 1.0)]
+    v_ = [(x - d.x, y - d.y, z) for x, y, z in q] + [(x + d.x, y + d.y, z) for x, y, z in q]
+    v_ += [(x, y, z + 0.06) for x, y, z in v_]
+    add(rv, rf, (v_, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]))
+    for i in range(0, n + 1, 4):
+        ss = s_a + L * i / n
+        add(rv, rf, _prism(rect(te_ - 0.08, te_ - 0.02, ss - 0.03, ss + 0.03), H * i / n, H * i / n + 1.0))
+    add(wv, wf, _prism(rect(tw_ - 0.15, te_ + 2.0, s_top, s_e), H - 0.3, H))                  # landing
+    add(rv, rf, _prism(rect(te_ + 1.95, te_ + 2.0, s_top, s_e), H, H + 1.0))
+    add(wv, wf, _prism(rect(tw_ - 0.15, tw_, s_top, s_e), H, H + 1.0))
     _part("bldg_college_stair_steps", sv, sf, _mat("stair_black", (40, 40, 42)), host)
     _part("bldg_college_stair", wv, wf, white, host)
     _part("bldg_college_stair_rail", rv, rf, black, host)
-
-    # the lobby: on E's south face, west of the stairs, facing down the strip towards the garden
-    lc = LOBBY
-    lb = tc - W - 0.2 - lc["west_gap_m"]
-    la = lb - lc["width_m"]
-    lh = lc["height_m"]
-    v, f = _prism(rect(la, lb, s_e - 0.3, s_e + 0.05), 0, lh)
-    _part("bldg_college_lobby_frame", v, f, white, host)
-    for k in range(2):
-        da = la + 0.4 + (lb - la - 0.8) * k / 2 + 0.1
-        db = la + 0.4 + (lb - la - 0.8) * (k + 1) / 2 - 0.1
-        v, f = _prism(rect(da, db, s_e - 0.38, s_e - 0.3), 0.05, lh - 0.9)
-        _part("bldg_college_lobby_glass", v, f, _mat("lobby_glass", (34, 84, 66)), host)
-    m = (la + lb) / 2
-    v, f = _prism(rect(m - 1.5, m + 1.5, s_e - 0.4, s_e - 0.3), lh - 0.75, lh - 0.15)
-    _part("bldg_college_lobby_sign", v, f, _mat("sign_lobby", (236, 236, 232)), host)
-    v, f = _prism(rect(m - 2.2, m + 2.2, s_e - 0.15, s_e - 0.02), lh + 0.5, lh + 1.3)
+    v, f = _prism(rect(tw_, te_ + 2.0, s_e - 0.25, s_e - 0.02), H, H + 3.4)
+    _part("bldg_college_wood_wall", v, f, _mat("wood_slats", (112, 74, 46)), host)
+    m = (tw_ + te_ + 2.0) / 2
+    v, f = _prism(rect(m - 1.65, m + 1.65, s_e - 0.33, s_e - 0.25), H + 2.2, H + 2.8)
     _part("bldg_college_lobby_logo", v, f, _mat("logo_lobby", (0, 94, 98)), host)
+
+    # paving at the head of the strip, from MYC to the court, up to E
+    v, f = _prism(rect(t0 - 7.3, t0 - 1.7, sb - 2.0, s_e + 16.0), 0, 0.07)   # on through the gap to the road side
+    _part("bldg_college_paving", v, f, _mat("canopy_tiles", (176, 176, 170)), host)
+    # the lobby: white box under the top of the stairs and the landing, glass front facing MYC
+    t_front = tw_ - 0.15
+    box = rect(t_front + 0.1, t_front + lc["depth_m"], s_glass, s_e)
+    v, f = _prism(box, 0, zl)
+    _part("bldg_college_lobby_frame", v, f, white, host)
+    k = lc["bays"]
+    for i in range(k):
+        sa_ = s_glass + 0.45 + (s_e - s_glass - 0.9) * i / k + 0.12
+        sb_ = s_glass + 0.45 + (s_e - s_glass - 0.9) * (i + 1) / k - 0.12
+        v, f = _prism(rect(t_front + 0.02, t_front + 0.12, sa_, sb_), 0.05, zl - 0.7)
+        _part("bldg_college_lobby_glass", v, f, _mat("lobby_glass", (34, 84, 66)), host)
+    sm = (s_glass + s_e) / 2
+    v, f = _prism(rect(t_front - 0.02, t_front + 0.1, sm - 1.5, sm + 1.5), zl - 0.62, zl - 0.08)
+    _part("bldg_college_lobby_sign", v, f, _mat("sign_lobby", (236, 236, 232)), host)
     return [ring]
 
 
@@ -1218,7 +1230,7 @@ def _towers(feats, proj):
 COURT = {"host": "w661054036", "inset_west_m": 8.0, "inset_north_m": 8.0,   # OSM outline includes the glass-roofed gaps to MYC and E
          "eave_m": 7.0, "rise_m": 6.0, "overhang_m": 1.5, "bay_m": 8.5,
          "pillar_m": 1.0, "base_m": 1.1, "cap_m": 1.0, "fascia_m": 1.1, "seg": 20,
-         "fence_gap_north_m": 13.8}   # the fence stops where the College wall takes over
+         "fence_gap_north_m": 17.8}   # the fence stops where the College wall takes over
 
 
 def _court(feats, proj):

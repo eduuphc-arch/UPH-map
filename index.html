@@ -399,9 +399,10 @@ const SIGNS = {
     g.fillStyle = '#d9d3c6'; g.font = `bold ${h*.5}px Inter, Arial, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.save(); g.scale(k, 1); g.fillText('UPH', w*.32/k, h*.4); g.font = `600 ${h*.14}px Inter, Arial, sans-serif`; g.fillText('GLOBAL CAMPUS', w*.34/k, h*.78); g.restore(); }},
 };
+SIGNS.MAT_wood_slats = {w:4.55, h:3.4, draw(g, w, h){ fill(g, '#6e4a2e', 0, 0, w, h); for (let x = 0; x < w; x += w/40){ fill(g, x % (w/20) < 1 ? '#8a5c38' : '#7a5132', x, 0, w/40 - 1.5, h); } }};   // wood-slat wall at the top of the stairs
 SIGNS.MAT_sign_lobby = {w:3.0, h:0.6, draw(g, w, h){ fill(g, '#f2f2ef', 0, 0, w, h); signText(g, w, h, 'LOBBY', h*.72, h*.54, '#8a8c8e', 0.6/3, '600'); }};
 // The official UPH College logo (img/uph_college_logo.webp, 5.5 : 1) on the College wall, the lobby and E's roof.
-const LOGO_SIGNS = {MAT_logo_college:{w:11, h:2}, MAT_logo_e:{w:13.2, h:2.4}, MAT_logo_lobby:{w:4.4, h:0.8}};
+const LOGO_SIGNS = {MAT_logo_college:{w:11, h:2}, MAT_logo_e:{w:13.2, h:2.4}, MAT_logo_lobby:{w:3.3, h:0.6}};
 const LOGO = new Image(); LOGO.src = 'img/uph_college_logo.webp';
 function logoMat(){
   if (matCache.logo) return matCache.logo;
