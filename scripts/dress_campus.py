@@ -536,7 +536,7 @@ def _extra_blocks(proj, data_dir):
 
 PADDOCK_SLAB = {"id": "paddock", "overhang_m": 1.8, "thick_m": 1.3}   # white roof slab overhanging the glass band
 PADDOCK_SIGN = {"id": "paddock", "near": "e", "width_m": 15.0, "z0_m": 3.4, "z1_m": 8.6, "depth_m": 2.4}   # "UPH Global Campus" panel on the facade, between the ground floor and the roof slab (walk video 15 Dec)
-E_SIGN = {"id": "e", "toward": "paddock", "from_end_m": 10.0, "width_m": 11.0, "height_m": 2.4, "post_m": 1.4}   # "UPH College" sign on E's roof
+E_SIGN = {"id": "e", "toward": "paddock", "from_end_m": 10.0, "width_m": 13.2, "height_m": 2.4, "post_m": 1.4}   # official logo, 5.5:1   # "UPH College" sign on E's roof
 
 
 def _offset(ring, d):
@@ -620,7 +620,7 @@ def _street_details(proj, data_dir):
         if _ring_area(quad) < 0:
             quad = quad[::-1]
         v, f = _prism(quad, z0, z1)
-        _part("bldg_e_sign", v, f, _mat("sign_uph", (40, 96, 108)), host)
+        _part("bldg_e_sign", v, f, _mat("logo_e", (0, 94, 98)), host)
         for k in (-0.8, 0.8):
             q = p + side * k
             v, f = _prism([(q.x - .15, q.y - .15), (q.x + .15, q.y - .15), (q.x + .15, q.y + .15), (q.x - .15, q.y + .15)], h, z0)
@@ -647,7 +647,9 @@ def _inside(pt, ring):
     return c
 
 
-COLLEGE_WALL = {"length_m": 13.0, "height_m": 3.2, "gap_m": 3.0, "from_north_m": 1.5}   # gap: north of the court face; from_north: east of its west end
+COLLEGE_WALL = {"length_m": 13.0, "height_m": 3.2, "gap_m": 3.0, "from_north_m": 13.5,
+                "stair_m": 8.0, "stair_w": 1.6, "rise_m": 4.0, "landing_m": 2.0}   # stairs up to E1 at its west end
+LOBBY = {"from_west_m": 1.0, "width_m": 8.0, "height_m": 3.6}   # UPH College lobby on E's ground floor, below the stair landing   # gap: north of the court face; from_north: east of its west end
 CANOPIES = []   # free-standing glass canopies on white posts: {"pts": [(x, y), ...], "width_m", "z_m"}
 
 
@@ -814,8 +816,64 @@ def _college_wall():
     panel = [P(ta + m, s - 0.35), P(tb - m, s - 0.35), P(tb - m, s - 0.2), P(ta + m, s - 0.2)]
     if _ring_area(panel) < 0:
         panel = panel[::-1]
-    v, f = _prism(panel, 1.0, 2.3)
-    _part("bldg_college_sign", v, f, _mat("sign_college", (30, 80, 110)), host)
+    v, f = _prism(panel, 0.9, 2.9)          # 11 x 2 m: the official logo's proportions
+    _part("bldg_college_sign", v, f, _mat("logo_college", (0, 94, 98)), host)
+
+    # stairs to E1: in line with the wall, rising west from its end (walk video 3:06-3:30)
+    white, black = _mat("trim_white", TRIM_COLOUR), _mat("railing_black", (30, 30, 30))
+    L, W, H, n = cfg["stair_m"], cfg["stair_w"] / 2, cfg["rise_m"], 20
+    sv, sf, wv, wf, rv, rf = [], [], [], [], [], []
+    def add(lv, lf, vf):
+        v_, f_ = vf; k = len(lv); lv.extend(v_); lf.extend(tuple(i + k for i in fc) for fc in f_)
+    def rect(t0_, t1_, s0_, s1_):
+        r = [P(t0_, s0_), P(t1_, s0_), P(t1_, s1_), P(t0_, s1_)]
+        return r if _ring_area(r) > 0 else r[::-1]
+    for i in range(n):
+        t_hi, t_lo = ta - 0.3 - L * i / n, ta - 0.3 - L * (i + 1) / n
+        z = H * (i + 1) / n
+        add(sv, sf, _prism(rect(t_lo, t_hi, s - W, s + W), z - 0.12, z))
+    for side in (-1, 1):                     # white stringers, black handrails
+        sc = s + side * (W + 0.1)
+        for i in range(n):
+            t_hi, t_lo = ta - 0.3 - L * i / n, ta - 0.3 - L * (i + 1) / n
+            z = H * (i + 1) / n
+            add(wv, wf, _prism(rect(t_lo, t_hi, sc - 0.1, sc + 0.1), max(0, z - 0.6), z + 0.1))
+        # sloped handrail on posts
+        a, b = Vector(P(ta - 0.3, sc)), Vector(P(ta - 0.3 - L, sc))
+        q = [(a.x, a.y, 1.0), (b.x, b.y, H + 1.0)]
+        d = Vector(P(0, 0.04)) - Vector(P(0, 0))
+        v_ = [(x - d.x, y - d.y, z) for x, y, z in q] + [(x + d.x, y + d.y, z) for x, y, z in q]
+        v_ += [(x, y, z + 0.06) for x, y, z in v_]
+        add(rv, rf, (v_, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]))
+        for i in range(0, n + 1, 4):
+            tt = ta - 0.3 - L * i / n
+            add(rv, rf, _prism(rect(tt - 0.03, tt + 0.03, sc - 0.03, sc + 0.03), H * i / n, H * i / n + 1.0))
+    # landing at the top, bridging north to E's first floor
+    eo = bpy.data.objects.get("bldg_e")
+    s_e = min((eo.matrix_world @ v.co).dot(vs) for v in eo.data.vertices) if eo else s + 3.6
+    t_e = min((eo.matrix_world @ v.co).dot(vt) for v in eo.data.vertices) if eo else ta - 14
+    tl1 = ta - 0.3 - L
+    add(wv, wf, _prism(rect(tl1 - cfg["landing_m"], tl1, s - W, s_e), H - 0.3, H))
+    add(rv, rf, _prism(rect(tl1 - cfg["landing_m"], tl1, s - W - 0.04, s - W + 0.04), H + 0.95, H + 1.0))
+    _part("bldg_college_stair_steps", sv, sf, _mat("stair_black", (40, 40, 42)), host)
+    _part("bldg_college_stair", wv, wf, white, host)
+    _part("bldg_college_stair_rail", rv, rf, black, host)
+
+    # the lobby: white frame, green glass doors, "LOBBY" letters and the logo above (walk video 3:33-3:51)
+    lc = LOBBY
+    la, lb = t_e + lc["from_west_m"], t_e + lc["from_west_m"] + lc["width_m"]
+    lh = lc["height_m"]
+    v, f = _prism(rect(la, lb, s_e - 0.3, s_e + 0.05), 0, lh)
+    _part("bldg_college_lobby_frame", v, f, white, host)
+    for k in range(3):
+        da = la + 0.6 + (lb - la - 1.2) * k / 3 + 0.15
+        db = la + 0.6 + (lb - la - 1.2) * (k + 1) / 3 - 0.15
+        v, f = _prism(rect(da, db, s_e - 0.38, s_e - 0.3), 0.05, lh - 0.9)
+        _part("bldg_college_lobby_glass", v, f, _mat("lobby_glass", (34, 84, 66)), host)
+    v, f = _prism(rect(la + 1.0, la + 4.0, s_e - 0.4, s_e - 0.3), lh - 0.75, lh - 0.15)
+    _part("bldg_college_lobby_sign", v, f, _mat("sign_lobby", (236, 236, 232)), host)
+    v, f = _prism(rect(la + 0.2, la + 4.6, s_e - 0.15, s_e - 0.02), lh + 1.0, lh + 1.8)
+    _part("bldg_college_lobby_logo", v, f, _mat("logo_lobby", (0, 94, 98)), host)
     return [ring]
 
 

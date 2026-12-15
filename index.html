@@ -389,10 +389,6 @@ function signText(g, w, h, text, size, y, colour, k, weight = 'bold'){
   g.save(); g.scale(k, 1); g.fillText(text, w/2/k, y, w*.92/k); g.restore();
 }
 const SIGNS = {
-  MAT_sign_uph: {w:11, h:2.4, draw(g, w, h){ glassGrad(g, 0, 0, w, h, '#2f6f7c', '#1f4f5a'); signText(g, w, h, 'UPH  COLLEGE', h*.6, h*.55, '#fff', 2.4/11); }},
-  MAT_sign_college: {w:11, h:1.3, draw(g, w, h){ const k = 1.3/11; fill(g, '#1f5f86', 0, 0, w, h);
-    signText(g, w*.5, h, 'UPH', h*.56, h*.54, '#fff', k); g.save(); g.translate(w*.44, 0); signText(g, w*.56, h, 'COLLEGE', h*.56, h*.54, '#fff', k); g.restore();
-    g.save(); g.scale(k, 1); const cx = w/2/k, r = h*.42; g.fillStyle = '#f3efe2'; g.beginPath(); g.arc(cx, h/2, r, 0, 7); g.fill(); g.fillStyle = '#26408a'; g.beginPath(); g.moveTo(cx - r*.7, h*.42); g.lineTo(cx, h*.78); g.lineTo(cx + r*.7, h*.42); g.lineTo(cx, h*.5); g.fill(); g.restore(); }},
   MAT_sign_global: {w:15, h:5.2, draw(g, w, h){ const k = 5.2/15;   // dark panel on Paddock's facade (walk video 15 Dec)
     fill(g, '#3b3936', 0, 0, w, h); fill(g, '#2c2a28', 0, 0, w, h*.06);
     g.save(); g.scale(k, 1); const cx = w*.17/k, cy = h*.5, r = h*.3;
@@ -403,6 +399,20 @@ const SIGNS = {
     g.fillStyle = '#d9d3c6'; g.font = `bold ${h*.5}px Inter, Arial, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.save(); g.scale(k, 1); g.fillText('UPH', w*.32/k, h*.4); g.font = `600 ${h*.14}px Inter, Arial, sans-serif`; g.fillText('GLOBAL CAMPUS', w*.34/k, h*.78); g.restore(); }},
 };
+SIGNS.MAT_sign_lobby = {w:3.0, h:0.6, draw(g, w, h){ fill(g, '#f2f2ef', 0, 0, w, h); signText(g, w, h, 'LOBBY', h*.72, h*.54, '#8a8c8e', 0.6/3, '600'); }};
+// The official UPH College logo (img/uph_college_logo.webp, 5.5 : 1) on the College wall, the lobby and E's roof.
+const LOGO_SIGNS = {MAT_logo_college:{w:11, h:2}, MAT_logo_e:{w:13.2, h:2.4}, MAT_logo_lobby:{w:4.4, h:0.8}};
+const LOGO = new Image(); LOGO.src = 'img/uph_college_logo.webp';
+function logoMat(){
+  if (matCache.logo) return matCache.logo;
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 372;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const m = new THREE.MeshStandardMaterial({map:t, transparent:true, alphaTest:0.4, roughness:0.45});
+  const draw = () => { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(LOGO, 0, 0, c.width, c.height); t.needsUpdate = true; };
+  if (LOGO.complete && LOGO.naturalWidth) draw(); else LOGO.addEventListener('load', draw);
+  return matCache.logo = m;
+}
 // UVs for a sign board: each face shows the whole sign, reading left to right from in front of it.
 function signUV(mesh, w, h){
   let g = mesh.geometry; if (g.index) g = g.toNonIndexed();
@@ -446,6 +456,11 @@ function applyRealism(root){
       const extra = key === 'water' ? {roughness:0.15, metalness:0.1} : {};
       worldUV(o, spec.tile, spec.tile, key === 'pitch' ? 'axis' : 'plan');
       o.material = texMat(key, spec, extra);
+      return;
+    }
+    if (LOGO_SIGNS[mn]){
+      signUV(o, LOGO_SIGNS[mn].w, LOGO_SIGNS[mn].h);
+      o.material = logoMat(); o.castShadow = false;
       return;
     }
     if (SIGNS[mn]){

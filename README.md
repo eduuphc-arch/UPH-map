@@ -367,3 +367,8 @@ From the walk video (6:24–7:45) and the user's sketch on the viewer:
 - **Basketball Court:** the side facing the gym is open (no glass, no glass gable), so the underpass opens onto the court. The court floor is drawn (red surround, two blue courts).
 - **Gym, pool side (pool photo, 15 Dec):** the south wing's face is straight; at the waist an angled face steps out to the north wing's front corner, whose face curves back towards the Annex; the tall block is set back again.
 - **Annex canopy:** a metal canopy on diagonal struts, cantilevered about 5.5 m from the Annex's pool face above its two open corridor floors, from the gym block to the east end. Settings: `ANNEX_CANOPY`.
+
+### UPH College logo, stairs to E1 and the lobby (15 Dec)
+- **Logo:** the official logo is `img/uph_college_logo.webp` (5.5 : 1). The viewer puts it on three boards: the College wall facing the court (11 × 2 m), above the lobby doors (4.4 × 0.8 m) and on E's roof facing the toll road (13.2 × 2.4 m). In Blender these boards are plain teal (`logo_college`, `logo_lobby`, `logo_e`).
+- **College wall and stairs (walk video 3:06–3:30):** the wall now stands further east in the court–E strip, and the stairs to E's first floor rise westward from its west end, in line with the wall: black treads, white stringers and black handrails, with a landing bridging over to E.
+- **Lobby (walk video 3:33–3:51):** on E's ground floor at its west end, under the stair landing: a white frame, three green glass doors, "LOBBY" letters, and the logo above on the brick. Settings: `COLLEGE_WALL`, `LOBBY` in `scripts/dress_campus.py`.
