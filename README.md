@@ -360,3 +360,8 @@ Four walk-around videos (about 25 minutes), read as stills every 3 seconds. Chan
   pillars with white bases, along D's side of the pool and across the gym end. The floors under them are tiled.
 - The lane between the pool and the Annex is left open: a clear paved path, as it is normally.
 - No spectator seating: the blue seats in the walk video belong to the Basketball Court and were only there for an event.
+
+### Gym and the court's open side (15 Dec)
+From the walk video (6:24–7:45) and the user's sketch on the viewer:
+- **Gym:** a brick storey on white stilts filling the strip between the Basketball Court and the pool, from near D's north end to the Annex. Its pool face has a chamfered recess in the middle; its court face is bowed. The open ground floor is the underpass from the pool to the court, with a low brick wall and black railing on the pool side and an enclosed core at the north end. Settings: `GYM` in `scripts/dress_campus.py`.
+- **Basketball Court:** the side facing the gym is open (no glass, no glass gable), so the underpass opens onto the court. The court floor is drawn (red surround, two blue courts).

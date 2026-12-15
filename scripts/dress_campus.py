@@ -627,28 +627,29 @@ def _street_details(proj, data_dir):
             _part("bldg_e_sign_post", v, f, _mat("garden_flagpole", GARDEN_COLOURS["flagpole"]), host)
 
 
-GYM = {"centre": (34.0, 117.0), "length_m": 24.0, "depth_m": 7.5, "bulge_m": 3.0, "stilts_m": 3.6, "top_m": 8.4}
+# Gym block between the Basketball Court and the pool (walk video 15 Dec, 6:24-7:45; user sketch 15 Dec):
+# brick upper storey on white stilts; the open ground floor is the underpass from the pool to the court.
+# Grid (t, s): east face just behind the pool's west walkway with a chamfered recess in the middle,
+# west face bowed towards the court, north end at the Annex.
+GYM = {"t_east": 1.2, "t_recess": -2.5, "t_west": -13.0, "bow_m": 4.0, "s0": 108.0, "s1": 154.3,
+       "recess": (127.0, 130.5, 135.5, 139.0), "stilts_m": 3.6, "top_m": 8.4, "bay_m": 6.0,
+       "core": (-6.5, -1.0, 146.0, 153.5)}   # enclosed rooms at the north end (stairs, vending machines)
 COLLEGE_WALL = {"length_m": 13.0, "height_m": 3.2, "gap_m": 3.0, "from_north_m": 1.5}   # gap: north of the court face; from_north: east of its west end
 CANOPIES = []   # free-standing glass canopies on white posts: {"pts": [(x, y), ...], "width_m", "z_m"}
 
 
 def _gym():
-    """The curved brick pavilion on stilts between the garden and the pool; its upper floor is UPH College's gym."""
+    """UPH College's gym: a brick storey on white stilts between the court and the pool, open underneath."""
     cfg = GYM
     vt, vs = _grid_axes()
-    c = Vector((*cfg["centre"], 0))
-    L, D, b = cfg["length_m"], cfg["depth_m"], cfg["bulge_m"]
-    n = 12
-    def arc(off):
-        pts = []
-        for i in range(n + 1):
-            u = -L / 2 + L * i / n
-            w = b * (1 - (2 * u / L) ** 2)        # curved front, bulging north-east towards the pool
-            p = c + vt * u + vs * (w + off)
-            pts.append((p.x, p.y))
-        return pts
-    front, back = arc(D / 2), arc(-D / 2)
-    ring = front + back[::-1]
+    P = lambda t, s_: tuple((vt * t + vs * s_).to_2d())
+    te, tr, tw, s0, s1 = cfg["t_east"], cfg["t_recess"], cfg["t_west"], cfg["s0"], cfg["s1"]
+    r0, r1, r2, r3 = cfg["recess"]
+    east = [(te, s0), (te, r0), (tr, r1), (tr, r2), (te, r3), (te, s1)]
+    n, mid, half = 14, (s0 + s1) / 2, (s1 - s0) / 2
+    west = [(tw - cfg["bow_m"] * (1 - ((s1 - (s1 - s0) * i / n - mid) / half) ** 2), s1 - (s1 - s0) * i / n) for i in range(n + 1)]
+    grid = east + west
+    ring = [P(t, s_) for t, s_ in grid]
     if _ring_area(ring) < 0:
         ring = ring[::-1]
     z0, z1 = cfg["stilts_m"], cfg["top_m"]
@@ -660,21 +661,62 @@ def _gym():
     ob = bpy.data.objects.new("bldg_gym", me)
     bpy.data.collections["Buildings"].objects.link(ob)
     ob["osm_id"], ob["name"], ob["height_m"], ob["in_campus"] = "gym", "Gym", z1, True
-    ob["height_source"] = "estimate (virtual tour)"
+    ob["height_source"] = "estimate (walk video)"
     white = _mat("trim_white", TRIM_COLOUR)
     v, f = _prism(_offset(ring, 0.35), z1 - 0.5, z1 + 0.3)
     _part("bldg_gym_trim", v, f, white, ob)
-    v, f = _prism(_offset(ring, 0.15), z0 - 0.5, z0)
+    v, f = _prism(_offset(ring, 0.2), z0 - 0.5, z0)
     _part("bldg_gym_slab", v, f, white, ob)
+    v, f = _prism(ring, 0.0, 0.08)
+    _part("bldg_gym_underpass_floor", v, f, _mat("canopy_tiles", (176, 176, 170)), ob)
+
+    def inside(t, s_):
+        if not (s0 + 0.8 < s_ < s1 - 0.8 and t < te - 0.8):
+            return False
+        if r0 - 0.5 < s_ < r3 + 0.5 and t > tr - 0.8:
+            return False
+        bow = tw - cfg["bow_m"] * (1 - ((s_ - mid) / half) ** 2)
+        return t > bow + 0.8
+    # white columns: round the edge and on a grid inside
+    cols = [(t, s_) for t, s_ in grid]
+    cols += [(t - 0.6 if t >= te - 0.1 else t + 0.6, s_) for t, s_ in [(te, s0 + 0.6), (te, s1 - 0.6)]]
+    k = max(2, round((s1 - s0) / cfg["bay_m"]))
+    for i in range(k + 1):
+        s_ = s0 + (s1 - s0) * i / k
+        for t in (te - 0.6, (te + tw) / 2 - 2, tw - cfg["bow_m"] * (1 - ((s_ - mid) / half) ** 2) + 0.6):
+            if inside(t, s_) or abs(t - (te - 0.6)) < 0.01 and not (r0 - 0.5 < s_ < r3 + 0.5):
+                cols.append((t, s_))
     vv, ff = [], []
-    for i in range(0, n + 1, 3):
-        for side in (front, back):
-            x, y = side[i]
-            k = len(vv)
-            pv, pf = _prism([(x - .3, y - .3), (x + .3, y - .3), (x + .3, y + .3), (x - .3, y + .3)], 0, z0 - 0.5)
-            vv += pv
-            ff += [tuple(j + k for j in face) for face in pf]
+    for t, s_ in cols:
+        c = vt * t + vs * s_
+        x, y = c.x, c.y
+        pv, pf = _prism([(x - .3, y - .3), (x + .3, y - .3), (x + .3, y + .3), (x - .3, y + .3)], 0, z0 - 0.5)
+        kk = len(vv)
+        vv += pv
+        ff += [tuple(j + kk for j in face) for face in pf]
     _part("bldg_gym_stilts", vv, ff, white, ob)
+    # low brick wall with a black railing along the pool side, open at the recess (the way through)
+    bv, bf, rv, rf = [], [], [], []
+    for (ta, sa), (tb, sb) in [((te - 0.1, s0 + 1.0), (te - 0.1, r0 - 0.5)), ((te - 0.1, r3 + 0.5), (te - 0.1, s1 - 6.0))]:
+        a_, b_ = vt * ta + vs * sa, vt * tb + vs * sb
+        d = (b_ - a_).normalized()
+        nrm = Vector((-d.y, d.x, 0)) * 0.12
+        q = [tuple((a_ - nrm).to_2d()), tuple((b_ - nrm).to_2d()), tuple((b_ + nrm).to_2d()), tuple((a_ + nrm).to_2d())]
+        if _ring_area(q) < 0:
+            q = q[::-1]
+        for lst_v, lst_f, (za, zb) in ((bv, bf, (0, 0.6)), (rv, rf, (1.05, 1.12))):
+            pv, pf = _prism(q, za, zb)
+            kk = len(lst_v)
+            lst_v += pv
+            lst_f += [tuple(j + kk for j in face) for face in pf]
+    _part("bldg_gym_low_wall", bv, bf, _mat("brick_green_wall", LOOKS["brick_green"][0]), ob)
+    _part("bldg_gym_railing", rv, rf, _mat("railing_black", (30, 30, 30)), ob)
+    ta, tb, sa, sb = cfg["core"]
+    q = [P(ta, sa), P(tb, sa), P(tb, sb), P(ta, sb)]
+    if _ring_area(q) < 0:
+        q = q[::-1]
+    v, f = _prism(q, 0, z0 - 0.5)
+    _part("bldg_gym_core", v, f, white, ob)
     return [ring]
 
 
@@ -1090,6 +1132,22 @@ def _court(feats, proj):
     brick = _mat("brick_green_wall", LOOKS["brick_green"][0])
     roof = _mat("court_hall_roof", LOOKS["court_hall"][1])
     glass = host.data.materials[0]
+    # the side facing the gym is open (user, 15 Dec; walk video 7:30-7:45); no flat glass lid under the arch
+    bm = bmesh.new()
+    bm.from_mesh(host.data)
+    mw = host.matrix_world
+    kill = []
+    for fc in bm.faces:
+        ws = [mw @ v.co for v in fc.verts]
+        nz = (mw.to_3x3() @ fc.normal).normalized()
+        if abs(nz.z) > 0.9 and min(w.z for w in ws) > 1.0:
+            kill.append(fc)
+        elif abs(nz.z) < 0.3 and min(w.dot(vt) for w in ws) > t1 - 3.0 and nz.dot(vt) > 0.5:
+            kill.append(fc)
+    bmesh.ops.delete(bm, geom=kill, context="FACES")
+    bm.to_mesh(host.data)
+    bm.free()
+    host.data.update()
 
     # arched roof: a vault across s (garden side to back), running along t, with thickness
     o, rise, n = cfg["overhang_m"], cfg["rise_m"], cfg["seg"]
@@ -1116,7 +1174,7 @@ def _court(feats, proj):
     _part("bldg_basketball_court_roof", verts, faces, roof, host)
     # gable ends between the walls and the arch: glass
     verts, faces = [], []
-    for t in (t0, t1):
+    for t in (t0,):                                # the east end is open like its wall
         base = len(verts)
         pts = [arc(i, 0.0) for i in range(n + 1) if s0 <= arc(i, 0)[0] <= s1]
         pts = [(s0, eave)] + pts + [(s1, eave)]
@@ -1146,9 +1204,16 @@ def _court(feats, proj):
     posts(t0, t1, s0, True); posts(t0, t1, s1, True); posts(s0, s1, t0, False); posts(s0, s1, t1, False)
     rect = lambda d: [P(t0 - d, s0 - d, 0)[:2], P(t1 + d, s0 - d, 0)[:2], P(t1 + d, s1 + d, 0)[:2], P(t0 - d, s1 + d, 0)[:2]]
     add(wv, wf, _prism(rect(0.12), eave - cfg["fascia_m"], eave + 0.4))
-    add(wv, wf, _prism(rect(0.08), 0, 0.5))
+    add(wv, wf, _prism(rect(0.08), 0, 0.12))
     _part("bldg_basketball_court_pillars", bv, bf, brick, host)
     _part("bldg_basketball_court_trim", wv, wf, white, host)
+    v, f = _prism(rect(-0.3), 0.12, 0.14)
+    _part("bldg_basketball_court_floor", v, f, _mat("court_floor_red", (168, 72, 62)), host)
+    sm, w = (s0 + s1) / 2, min(14.0, (s1 - s0) / 2 - 4)
+    for a_, b_ in ((t0 + 3, (t0 + t1) / 2 - 1.5), ((t0 + t1) / 2 + 1.5, t1 - 3)):
+        q = [P(a_, sm - w, 0)[:2], P(b_, sm - w, 0)[:2], P(b_, sm + w, 0)[:2], P(a_, sm + w, 0)[:2]]
+        v, f = _prism(q if _ring_area(q) > 0 else q[::-1], 0.14, 0.16)
+        _part("bldg_basketball_court_floor_blue", v, f, _mat("court_floor_blue", (44, 72, 112)), host)
     return [rect(o + 1)]
 
 
