@@ -647,9 +647,9 @@ def _inside(pt, ring):
     return c
 
 
-COLLEGE_WALL = {"length_m": 13.0, "height_m": 3.2, "gap_m": 3.0, "from_north_m": 13.5,
-                "stair_m": 8.0, "stair_w": 1.6, "rise_m": 4.0, "landing_m": 2.0}   # stairs up to E1 at its west end
-LOBBY = {"from_west_m": 1.0, "width_m": 8.0, "height_m": 3.6}   # UPH College lobby on E's ground floor, below the stair landing   # gap: north of the court face; from_north: east of its west end
+COLLEGE_WALL = {"length_m": 13.0, "height_m": 3.2, "from_north_m": 0.5,   # along the court's west edge, facing MYC (user sketch 15 Dec)
+                "stair_m": 6.0, "stair_w": 1.6, "rise_m": 4.0}                  # stairs up to E1, rising north from the wall's end
+LOBBY = {"west_gap_m": 0.3, "width_m": 4.2, "height_m": 3.6}   # UPH College lobby doors on E's south face, at the MYC end of the strip
 CANOPIES = []   # free-standing glass canopies on white posts: {"pts": [(x, y), ...], "width_m", "z_m"}
 
 
@@ -792,7 +792,8 @@ def _annex_canopy():
 
 
 def _college_wall():
-    """Brick wall with the UPH College sign, between the Basketball Court and E (tour photo 11, walk video)."""
+    """Brick wall with the UPH College logo on the court's west edge facing MYC, the stairs up to E1 beyond its
+    north end and the lobby doors on E's south face (user sketch 15 Dec; walk video 3:06-3:51)."""
     cfg, host = COLLEGE_WALL, _host(COURT["host"])
     if not host:
         return []
@@ -800,79 +801,73 @@ def _college_wall():
     pts = [Vector(((host.matrix_world @ v.co).x, (host.matrix_world @ v.co).y, 0)) for v in host.data.vertices]
     t0 = min(p.dot(vt) for p in pts)
     s1 = max(p.dot(vs) for p in pts)
-    # it stands in the glass-roofed strip between the court and E, at its west end, its sign facing the court
-    # (walk video 15 Dec, 3:00-3:15: seen ahead on the right when walking north under the MYC canopy; stairs to E beside it)
-    s = s1 + cfg["gap_m"]
-    ta, tb = t0 + cfg["from_north_m"], t0 + cfg["from_north_m"] + cfg["length_m"]
     P = lambda tt, ss: tuple((vt * tt + vs * ss).to_2d())
-    ring = [P(ta, s - 0.2), P(tb, s - 0.2), P(tb, s + 0.2), P(ta, s + 0.2)]
-    if _ring_area(ring) < 0:
-        ring = ring[::-1]
-    v, f = _prism(ring, 0, cfg["height_m"])
-    wall = _part("bldg_college_wall", v, f, _mat("brick_green_wall", LOOKS["brick_green"][0]), host)
-    v, f = _prism(_offset(ring, 0.1), cfg["height_m"], cfg["height_m"] + 0.25)
-    _part("bldg_college_wall_cap", v, f, _mat("trim_white", TRIM_COLOUR), host)
-    m = 1.0
-    panel = [P(ta + m, s - 0.35), P(tb - m, s - 0.35), P(tb - m, s - 0.2), P(ta + m, s - 0.2)]
-    if _ring_area(panel) < 0:
-        panel = panel[::-1]
-    v, f = _prism(panel, 0.9, 2.9)          # 11 x 2 m: the official logo's proportions
-    _part("bldg_college_sign", v, f, _mat("logo_college", (0, 94, 98)), host)
-
-    # stairs to E1: in line with the wall, rising west from its end (walk video 3:06-3:30)
-    white, black = _mat("trim_white", TRIM_COLOUR), _mat("railing_black", (30, 30, 30))
-    L, W, H, n = cfg["stair_m"], cfg["stair_w"] / 2, cfg["rise_m"], 20
-    sv, sf, wv, wf, rv, rf = [], [], [], [], [], []
+    def rect(ta_, tb_, sa_, sb_):
+        r = [P(ta_, sa_), P(tb_, sa_), P(tb_, sb_), P(ta_, sb_)]
+        return r if _ring_area(r) > 0 else r[::-1]
     def add(lv, lf, vf):
         v_, f_ = vf; k = len(lv); lv.extend(v_); lf.extend(tuple(i + k for i in fc) for fc in f_)
-    def rect(t0_, t1_, s0_, s1_):
-        r = [P(t0_, s0_), P(t1_, s0_), P(t1_, s1_), P(t0_, s1_)]
-        return r if _ring_area(r) > 0 else r[::-1]
+    white, black = _mat("trim_white", TRIM_COLOUR), _mat("railing_black", (30, 30, 30))
+
+    # the wall: along s on the court's west edge, the logo on its west face
+    t = t0 - 0.6
+    sb = s1 - cfg["from_north_m"]
+    sa = sb - cfg["length_m"]
+    ring = rect(t - 0.2, t + 0.2, sa, sb)
+    v, f = _prism(ring, 0, cfg["height_m"])
+    _part("bldg_college_wall", v, f, _mat("brick_green_wall", LOOKS["brick_green"][0]), host)
+    v, f = _prism(_offset(ring, 0.1), cfg["height_m"], cfg["height_m"] + 0.25)
+    _part("bldg_college_wall_cap", v, f, white, host)
+    v, f = _prism(rect(t - 0.35, t - 0.2, sa + 1.0, sb - 1.0), 0.9, 2.9)   # 11 x 2 m: the logo's proportions
+    _part("bldg_college_sign", v, f, _mat("logo_college", (0, 94, 98)), host)
+
+    # stairs to E1: in line with the wall, rising north from its end towards E
+    eo = bpy.data.objects.get("bldg_e")
+    epts = [eo.matrix_world @ v.co for v in eo.data.vertices] if eo else []
+    s_e = min(p.dot(vs) for p in epts) if epts else sb + cfg["stair_m"] + 1
+    L, W, H, n = min(cfg["stair_m"], s_e - sb - 1.0), cfg["stair_w"] / 2, cfg["rise_m"], 20
+    tc = t - 0.2 - W - 0.1                        # stair centre line, just west of the wall line
+    sv, sf, wv, wf, rv, rf = [], [], [], [], [], []
     for i in range(n):
-        t_hi, t_lo = ta - 0.3 - L * i / n, ta - 0.3 - L * (i + 1) / n
+        lo, hi = sb + 0.2 + L * i / n, sb + 0.2 + L * (i + 1) / n
         z = H * (i + 1) / n
-        add(sv, sf, _prism(rect(t_lo, t_hi, s - W, s + W), z - 0.12, z))
-    for side in (-1, 1):                     # white stringers, black handrails
-        sc = s + side * (W + 0.1)
+        add(sv, sf, _prism(rect(tc - W, tc + W, lo, hi), z - 0.12, z))
+    for side in (-1, 1):
+        tt = tc + side * (W + 0.1)
         for i in range(n):
-            t_hi, t_lo = ta - 0.3 - L * i / n, ta - 0.3 - L * (i + 1) / n
+            lo, hi = sb + 0.2 + L * i / n, sb + 0.2 + L * (i + 1) / n
             z = H * (i + 1) / n
-            add(wv, wf, _prism(rect(t_lo, t_hi, sc - 0.1, sc + 0.1), max(0, z - 0.6), z + 0.1))
-        # sloped handrail on posts
-        a, b = Vector(P(ta - 0.3, sc)), Vector(P(ta - 0.3 - L, sc))
-        q = [(a.x, a.y, 1.0), (b.x, b.y, H + 1.0)]
-        d = Vector(P(0, 0.04)) - Vector(P(0, 0))
+            add(wv, wf, _prism(rect(tt - 0.1, tt + 0.1, lo, hi), max(0, z - 0.6), z + 0.1))
+        a_, b_ = Vector(P(tt, sb + 0.2)), Vector(P(tt, sb + 0.2 + L))
+        d = Vector(P(0.04, 0)) - Vector(P(0, 0))
+        q = [(a_.x, a_.y, 1.0), (b_.x, b_.y, H + 1.0)]
         v_ = [(x - d.x, y - d.y, z) for x, y, z in q] + [(x + d.x, y + d.y, z) for x, y, z in q]
         v_ += [(x, y, z + 0.06) for x, y, z in v_]
         add(rv, rf, (v_, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]))
         for i in range(0, n + 1, 4):
-            tt = ta - 0.3 - L * i / n
-            add(rv, rf, _prism(rect(tt - 0.03, tt + 0.03, sc - 0.03, sc + 0.03), H * i / n, H * i / n + 1.0))
-    # landing at the top, bridging north to E's first floor
-    eo = bpy.data.objects.get("bldg_e")
-    s_e = min((eo.matrix_world @ v.co).dot(vs) for v in eo.data.vertices) if eo else s + 3.6
-    t_e = min((eo.matrix_world @ v.co).dot(vt) for v in eo.data.vertices) if eo else ta - 14
-    tl1 = ta - 0.3 - L
-    add(wv, wf, _prism(rect(tl1 - cfg["landing_m"], tl1, s - W, s_e), H - 0.3, H))
-    add(rv, rf, _prism(rect(tl1 - cfg["landing_m"], tl1, s - W - 0.04, s - W + 0.04), H + 0.95, H + 1.0))
+            ss = sb + 0.2 + L * i / n
+            add(rv, rf, _prism(rect(tt - 0.03, tt + 0.03, ss - 0.03, ss + 0.03), H * i / n, H * i / n + 1.0))
+    add(wv, wf, _prism(rect(tc - W - 0.2, tc + W + 0.2, sb + 0.2 + L, s_e), H - 0.3, H))   # landing at E1
     _part("bldg_college_stair_steps", sv, sf, _mat("stair_black", (40, 40, 42)), host)
     _part("bldg_college_stair", wv, wf, white, host)
     _part("bldg_college_stair_rail", rv, rf, black, host)
 
-    # the lobby: white frame, green glass doors, "LOBBY" letters and the logo above (walk video 3:33-3:51)
+    # the lobby: on E's south face, west of the stairs, facing down the strip towards the garden
     lc = LOBBY
-    la, lb = t_e + lc["from_west_m"], t_e + lc["from_west_m"] + lc["width_m"]
+    lb = tc - W - 0.2 - lc["west_gap_m"]
+    la = lb - lc["width_m"]
     lh = lc["height_m"]
     v, f = _prism(rect(la, lb, s_e - 0.3, s_e + 0.05), 0, lh)
     _part("bldg_college_lobby_frame", v, f, white, host)
-    for k in range(3):
-        da = la + 0.6 + (lb - la - 1.2) * k / 3 + 0.15
-        db = la + 0.6 + (lb - la - 1.2) * (k + 1) / 3 - 0.15
+    for k in range(2):
+        da = la + 0.4 + (lb - la - 0.8) * k / 2 + 0.1
+        db = la + 0.4 + (lb - la - 0.8) * (k + 1) / 2 - 0.1
         v, f = _prism(rect(da, db, s_e - 0.38, s_e - 0.3), 0.05, lh - 0.9)
         _part("bldg_college_lobby_glass", v, f, _mat("lobby_glass", (34, 84, 66)), host)
-    v, f = _prism(rect(la + 1.0, la + 4.0, s_e - 0.4, s_e - 0.3), lh - 0.75, lh - 0.15)
+    m = (la + lb) / 2
+    v, f = _prism(rect(m - 1.5, m + 1.5, s_e - 0.4, s_e - 0.3), lh - 0.75, lh - 0.15)
     _part("bldg_college_lobby_sign", v, f, _mat("sign_lobby", (236, 236, 232)), host)
-    v, f = _prism(rect(la + 0.2, la + 4.6, s_e - 0.15, s_e - 0.02), lh + 1.0, lh + 1.8)
+    v, f = _prism(rect(m - 2.2, m + 2.2, s_e - 0.15, s_e - 0.02), lh + 0.5, lh + 1.3)
     _part("bldg_college_lobby_logo", v, f, _mat("logo_lobby", (0, 94, 98)), host)
     return [ring]
 
@@ -1222,7 +1217,8 @@ def _towers(feats, proj):
 
 COURT = {"host": "w661054036", "inset_west_m": 8.0, "inset_north_m": 8.0,   # OSM outline includes the glass-roofed gaps to MYC and E
          "eave_m": 7.0, "rise_m": 6.0, "overhang_m": 1.5, "bay_m": 8.5,
-         "pillar_m": 1.0, "base_m": 1.1, "cap_m": 1.0, "fascia_m": 1.1, "seg": 20}
+         "pillar_m": 1.0, "base_m": 1.1, "cap_m": 1.0, "fascia_m": 1.1, "seg": 20,
+         "fence_gap_north_m": 13.8}   # the fence stops where the College wall takes over
 
 
 def _court(feats, proj):
@@ -1271,6 +1267,8 @@ def _court(feats, proj):
             kill.append(fc)
         elif abs(nz.z) < 0.3 and min(w.dot(vt) for w in ws) > t1 - 3.0 and nz.dot(vt) > 0.5:
             kill.append(fc)
+        elif abs(nz.z) < 0.3 and max(w.dot(vt) for w in ws) < t0 + 3.0 and nz.dot(vt) < -0.5:
+            kill.append(fc)       # the MYC side: only a black fence (user, 15 Dec); one glass bay is rebuilt below
     bmesh.ops.delete(bm, geom=kill, context="FACES")
     bm.to_mesh(host.data)
     bm.free()
@@ -1301,7 +1299,7 @@ def _court(feats, proj):
     _part("bldg_basketball_court_roof", verts, faces, roof, host)
     # gable ends between the walls and the arch: glass
     verts, faces = [], []
-    for t in (t0,):                                # the east end is open like its wall
+    for t in ():                                   # both ends open above the walls
         base = len(verts)
         pts = [arc(i, 0.0) for i in range(n + 1) if s0 <= arc(i, 0)[0] <= s1]
         pts = [(s0, eave)] + pts + [(s1, eave)]
@@ -1320,15 +1318,28 @@ def _court(feats, proj):
     bv, bf, wv, wf = [], [], [], []
     def add(lst_v, lst_f, vf):
         v, f = vf; k = len(lst_v); lst_v.extend(v); lst_f.extend(tuple(i + k for i in face) for face in f)
-    def posts(a, b, fixed, along_t):
+    def posts(a, b, fixed, along_t, upto=None):
         k = max(1, round((b - a) / cfg["bay_m"]))
-        for i in range(k + 1):
+        for i in range(k + 1 if upto is None else upto):
             x = a + (b - a) * i / k
             tc, sc = (x, fixed) if along_t else (fixed, x)
             add(bv, bf, block(tc, sc, pw, 0, eave))
             add(wv, wf, block(tc, sc, pw + 0.18, 0, cfg["base_m"]))
             add(wv, wf, block(tc, sc, pw + 0.15, eave - cfg["cap_m"], eave + 0.4))
-    posts(t0, t1, s0, True); posts(t0, t1, s1, True); posts(s0, s1, t0, False); posts(s0, s1, t1, False)
+    posts(t0, t1, s0, True); posts(t0, t1, s1, True); posts(s0, s1, t0, False, upto=2); posts(s0, s1, t1, False)
+    # MYC side: the glass bay nearest the garden stays; the rest is a black fence
+    bay = (s1 - s0) / max(1, round((s1 - s0) / cfg["bay_m"]))
+    v, f = _prism([P(t0 - 0.05, s0, 0)[:2], P(t0 + 0.05, s0, 0)[:2], P(t0 + 0.05, s0 + bay, 0)[:2], P(t0 - 0.05, s0 + bay, 0)[:2]], 0, eave)
+    _part("bldg_basketball_court_bay", v, f, glass, host)
+    fv, ff = [], []
+    fs0, fs1 = s0 + bay + pw, s1 - cfg["fence_gap_north_m"]
+    npk = int((fs1 - fs0) / 0.14)
+    for i in range(npk + 1):
+        sc = fs0 + (fs1 - fs0) * i / npk
+        add(fv, ff, _prism([P(t0 - .02, sc - .02, 0)[:2], P(t0 + .02, sc - .02, 0)[:2], P(t0 + .02, sc + .02, 0)[:2], P(t0 - .02, sc + .02, 0)[:2]], 0, 1.8))
+    for z in (0.12, 1.75):
+        add(fv, ff, _prism([P(t0 - .03, fs0, 0)[:2], P(t0 + .03, fs0, 0)[:2], P(t0 + .03, fs1, 0)[:2], P(t0 - .03, fs1, 0)[:2]], z, z + 0.06))
+    _part("bldg_basketball_court_fence", fv, ff, _mat("railing_black", (30, 30, 30)), host)
     rect = lambda d: [P(t0 - d, s0 - d, 0)[:2], P(t1 + d, s0 - d, 0)[:2], P(t1 + d, s1 + d, 0)[:2], P(t0 - d, s1 + d, 0)[:2]]
     add(wv, wf, _prism(rect(0.12), eave - cfg["fascia_m"], eave + 0.4))
     add(wv, wf, _prism(rect(0.08), 0, 0.12))
