@@ -630,7 +630,8 @@ def _street_details(proj, data_dir):
 # Gym between the Basketball Court and the pool (walk video 15 Dec, 6:24-7:45; user sketch and court photo 15 Dec):
 # two curved brick wings on white stilts, joined at a narrow waist, and a taller block joining them to the Annex.
 # The open ground floor is the underpass from the pool to the court. Grid (t, s).
-GYM = {"t_east": 1.2, "t_west": -13.0, "bow_m": 3.0, "s0": 108.0, "s_joint": 127.5, "s_block": 141.0, "s1": 154.3,
+GYM = {"t_east": 1.2, "t_south_face": -0.5, "t_north_corner": 1.2, "t_north_end": -1.0, "t_block_face": -2.5,
+       "t_west": -13.0, "bow_m": 3.0, "s0": 108.0, "s_joint": 127.5, "s_block": 141.0, "s1": 154.3,
        "waist": (-2.0, 3.0, 1.0),          # pool-side notch at the joint: depth t, half-width s, chamfer
        "t_block_west": -14.5, "stilts_m": 3.6, "top_m": 8.4, "block_top_m": 12.8, "bay_m": 6.0,
        "core": (-6.5, -1.0, 146.0, 153.5)}   # enclosed rooms at the north end (stairs, vending machines)
@@ -666,9 +667,15 @@ def _gym():
             u = (s_ - (sa + sb_) / 2) / ((sb_ - sa) / 2)
             out.append((tw - bow * (1 - u * u), s_))
         return out
-    east_low = [(te, s0), (te, sj - wh - wc), (wd, sj - wh), (wd, sj + wh), (te, sj + wh + wc), (te, sb)]
+    # pool side (pool photo 15 Dec): the south wing is straight; at the waist an angled face steps out to the
+    # north wing's front corner, whose face then curves back; the block behind is set back again
+    ts_, tn, tc, tblk = cfg["t_south_face"], cfg["t_north_corner"], cfg["t_north_end"], cfg["t_block_face"]
+    east_low = [(ts_, s0), (ts_, sj - 1.0), (ts_ - 1.0, sj), (tn, sj + 2.5)]
+    for i in range(1, 7):
+        s_ = sj + 2.5 + (sb - sj - 2.5) * i / 6
+        east_low.append((tn - (tn - tc) * ((s_ - sj - 2.5) / (sb - sj - 2.5)) ** 2, s_))
     low = east_low + [(tbw, sb)] + wing_west(sj, sb)[1:] + wing_west(s0, sj)[1:]
-    block = [(te, sb), (te, s1), (tbw, s1), (tbw, sb)]
+    block = [(tblk, sb), (tblk, s1), (tbw, s1), (tbw, sb)]
     rings = []
     for g in (low, block):
         r = [P(t, s_) for t, s_ in g]
@@ -705,7 +712,7 @@ def _gym():
     kk = max(2, round((s1 - s0) / cfg["bay_m"]))
     for i in range(kk + 1):
         s_ = s0 + 0.7 + (s1 - s0 - 1.4) * i / kk
-        for t in (te - 0.7, -3.5, -8.5, -12.5, tbw + 0.7):
+        for t in (ts_ - 0.7, -3.5, -8.5, -12.5, tbw + 0.7):
             q = P(t, s_)
             if any(_inside(q, r) for r in rings) and all(_inside(P(t + dt, s_ + ds), ring_low) or _inside(P(t + dt, s_ + ds), ring_block)
                                                           for dt, ds in ((0.5, 0), (-0.5, 0), (0, 0.5), (0, -0.5))):
@@ -720,8 +727,10 @@ def _gym():
     _part("bldg_gym_stilts", vv, ff, white, ob)
     # low brick wall with a black railing along the pool side, open at the waist (the way through)
     bv, bf, rv, rf = [], [], [], []
-    for sa, sb_ in ((s0 + 1.0, sj - wh - wc - 0.3), (sj + wh + wc + 0.3, s1 - 6.0)):
-        a_, b_ = vt * (te - 0.1) + vs * sa, vt * (te - 0.1) + vs * sb_
+    segs = [((ts_ - 0.1, s0 + 1.0), (ts_ - 0.1, sj - 1.5))]          # open at the waist (the way through)
+    segs += [((a[0] - 0.1, a[1]), (b[0] - 0.1, b[1])) for a, b in zip(east_low[3:], east_low[4:])]
+    for (ta_, sa), (tb_, sb_) in segs:
+        a_, b_ = vt * ta_ + vs * sa, vt * tb_ + vs * sb_
         d = (b_ - a_).normalized()
         nrm = Vector((-d.y, d.x, 0)) * 0.12
         q = [tuple((a_ - nrm).to_2d()), tuple((b_ - nrm).to_2d()), tuple((b_ + nrm).to_2d()), tuple((a_ + nrm).to_2d())]
@@ -741,6 +750,43 @@ def _gym():
     v, f = _prism(q, 0, z0 - 0.5)
     _part("bldg_gym_core", v, f, white, ob)
     return rings
+
+
+ANNEX_CANOPY = {"id": "x_8floor", "z_wall_m": 11.6, "z_edge_m": 11.0, "out_m": 5.5, "from_t": -2.5, "bay_m": 6.0}
+# metal canopy cantilevered from the Annex's pool face above its two open corridor floors (pool photos 15 Dec)
+
+
+def _annex_canopy():
+    cfg = ANNEX_CANOPY
+    host = bpy.data.objects.get("bldg_" + cfg["id"])
+    if not host:
+        return []
+    vt, vs = _grid_axes()
+    pts = [host.matrix_world @ v.co for v in host.data.vertices]
+    t0, t1 = max(min(p.dot(vt) for p in pts), cfg["from_t"]), max(p.dot(vt) for p in pts) - 0.5
+    sw = min(p.dot(vs) for p in pts)
+    se = sw - cfg["out_m"]
+    P = lambda t, s_, z: tuple((vt * t + vs * s_).to_2d()) + (z,)
+    zw, ze = cfg["z_wall_m"], cfg["z_edge_m"]
+    v = [P(t0, sw, zw), P(t1, sw, zw), P(t1, se, ze), P(t0, se, ze)]
+    v += [(x, y, z + 0.2) for x, y, z in v]
+    f = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    _part("bldg_annex_canopy", v, f, _mat("court_hall_roof", LOOKS["court_hall"][1]), host)
+    # diagonal struts from the wall up to the roof edge
+    sv, sf = [], []
+    n = max(1, round((t1 - t0) / cfg["bay_m"]))
+    for i in range(n + 1):
+        t = t0 + 0.3 + (t1 - t0 - 0.6) * i / n
+        a, b = Vector(P(t, sw, zw - 2.6)), Vector(P(t, se + 0.3, ze))
+        d = (b - a).normalized()
+        side = Vector(P(t + 0.12, sw, 0)) - Vector(P(t, sw, 0))
+        up = d.cross(side).normalized() * 0.12
+        k = len(sv)
+        sv += [tuple(a - side - up), tuple(a + side - up), tuple(a + side + up), tuple(a - side + up),
+               tuple(b - side - up), tuple(b + side - up), tuple(b + side + up), tuple(b - side + up)]
+        sf += [tuple(k + j for j in fc) for fc in [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]]
+    _part("bldg_annex_canopy_struts", sv, sf, _mat("trim_white", TRIM_COLOUR), host)
+    return []
 
 
 def _college_wall():
@@ -1932,6 +1978,7 @@ def dress(feats, proj, cam_iso, cam_top, target, data_dir):
     extra += _court(feats, proj)
     _street_details(proj, data_dir)
     extra += _gym()
+    _annex_canopy()
     extra += _college_wall()
     _canopies()
     _court_canopies()
