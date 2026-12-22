@@ -5,3 +5,7 @@ __pycache__/
 output/angles/
 .DS_Store
 Thumbs.db
+atlas/node_modules/
+atlas/Karawaci.glb
+atlas/UPH-Campus.html
+atlas/web/

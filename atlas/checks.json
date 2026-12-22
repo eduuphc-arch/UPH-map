@@ -1,0 +1,357 @@
+{
+  "minimumBedClearance": 0.5122707351660245,
+  "checks": [
+    {
+      "name": "Gate 1 north arch",
+      "a": [
+        -235.7,
+        -99.15
+      ],
+      "b": [
+        -227,
+        -99.15
+      ],
+      "halfWidth": 0.59,
+      "height": 2.24,
+      "datum": -0.43,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Gate 1 south arch",
+      "a": [
+        -235.7,
+        -79.65
+      ],
+      "b": [
+        -227,
+        -79.65
+      ],
+      "halfWidth": 0.59,
+      "height": 2.24,
+      "datum": -0.43,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Court to Paddock",
+      "a": [
+        -90.54,
+        -106.6
+      ],
+      "b": [
+        -90.54,
+        -191.6
+      ],
+      "halfWidth": 0.54,
+      "height": 2.22,
+      "datum": 0,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Court to Food Junction",
+      "a": [
+        -90.54,
+        -127.1
+      ],
+      "b": [
+        -100.73,
+        -127.1
+      ],
+      "halfWidth": 0.25,
+      "height": 2.05,
+      "datum": 0,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Gate 2 left lane above barrier",
+      "a": [
+        -177.82,
+        52.7
+      ],
+      "b": [
+        -177.82,
+        26
+      ],
+      "halfWidth": 1.06,
+      "height": 3,
+      "datum": -0.28,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Gate 2 right lane above barrier",
+      "a": [
+        -173.24,
+        52.7
+      ],
+      "b": [
+        -173.24,
+        26
+      ],
+      "halfWidth": 1.06,
+      "height": 3,
+      "datum": -0.28,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Garden left branch",
+      "a": [
+        -76.6,
+        -91.1
+      ],
+      "b": [
+        -68.5,
+        -91.1
+      ],
+      "halfWidth": 0.42,
+      "height": 2,
+      "datum": 0,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Garden right branch",
+      "a": [
+        -76.5,
+        -83.02
+      ],
+      "b": [
+        -65.2,
+        -83.02
+      ],
+      "halfWidth": 0.44,
+      "height": 2,
+      "datum": 0,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Paddock passage out",
+      "a": [
+        -177.47,
+        -201.11
+      ],
+      "b": [
+        -177.47,
+        -145.7
+      ],
+      "halfWidth": 1.22,
+      "height": 3.45,
+      "datum": 0,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Return through Paddock -1",
+      "a": [
+        -177.47,
+        -145.7
+      ],
+      "b": [
+        -177.47,
+        -201.11
+      ],
+      "halfWidth": 1.22,
+      "height": 3.45,
+      "datum": -0.22944721278035193,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "West portal -1",
+      "a": [
+        -184,
+        -201.37
+      ],
+      "b": [
+        -205.01,
+        -201.19
+      ],
+      "halfWidth": 1.09,
+      "height": 2.77,
+      "datum": 0,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Paddock passage in",
+      "a": [
+        -173.73,
+        -201.11
+      ],
+      "b": [
+        -173.73,
+        -145.7
+      ],
+      "halfWidth": 1.22,
+      "height": 3.45,
+      "datum": 0,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Return through Paddock 1",
+      "a": [
+        -173.73,
+        -145.7
+      ],
+      "b": [
+        -173.73,
+        -201.11
+      ],
+      "halfWidth": 1.22,
+      "height": 3.45,
+      "datum": -0.22944721278035193,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "West portal 1",
+      "a": [
+        -184,
+        -197.55
+      ],
+      "b": [
+        -205.01,
+        -197.37
+      ],
+      "halfWidth": 1.09,
+      "height": 2.77,
+      "datum": 0,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "C to Food Junction",
+      "a": [
+        -170,
+        -113.51
+      ],
+      "b": [
+        -143,
+        -113.51
+      ],
+      "halfWidth": 0.58,
+      "height": 2.36,
+      "datum": 0.505,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "C covered walk",
+      "a": [
+        -166.941,
+        -117.89
+      ],
+      "b": [
+        -166.941,
+        -151.23
+      ],
+      "halfWidth": 0.595,
+      "height": 2.29,
+      "datum": 0.23,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "C door to inner vestibule",
+      "a": [
+        -162.046,
+        -115.714
+      ],
+      "b": [
+        -162.046,
+        -121.262
+      ],
+      "halfWidth": 0.52,
+      "height": 2.014,
+      "datum": 0.505,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "C landing across the old obstruction",
+      "a": [
+        -164.841,
+        -112.957
+      ],
+      "b": [
+        -157.284,
+        -112.957
+      ],
+      "halfWidth": 0.62,
+      "height": 2.1,
+      "datum": 0.505,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Pool deck to east walk",
+      "a": [
+        0.26,
+        -152.252
+      ],
+      "b": [
+        41.391,
+        -152.971
+      ],
+      "halfWidth": 1.373,
+      "height": 2.46,
+      "datum": 0.669,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Annex balcony 1",
+      "a": [
+        -20.462,
+        -155.674
+      ],
+      "b": [
+        38.374,
+        -156.293
+      ],
+      "halfWidth": 0.614,
+      "height": 2.36,
+      "datum": 3.9789999999999996,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Annex balcony 2",
+      "a": [
+        -20.462,
+        -155.674
+      ],
+      "b": [
+        38.374,
+        -156.293
+      ],
+      "halfWidth": 0.614,
+      "height": 2.36,
+      "datum": 7.779,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Paddock parking aisle",
+      "a": [
+        -175.4,
+        -199.135
+      ],
+      "b": [
+        38,
+        -199.674
+      ],
+      "halfWidth": 1.18,
+      "height": 2.35,
+      "datum": 0.126,
+      "samples": 9,
+      "hits": []
+    }
+  ]
+}

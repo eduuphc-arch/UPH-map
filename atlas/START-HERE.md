@@ -1,0 +1,102 @@
+# UPH Campus Atlas V5
+
+Lippo Karawaci · 17 December 2026
+
+Open **UPH-Campus-V5.html** in desktop Chrome or Edge. The entire model is embedded for offline use. Click the current view name at the bottom to search 56 camera presets. The numbers printed on **UPH-V5-Review.jpg** match the list. The **Views** folder contains individual 1920 × 1080 exports.
+
+## Where to look
+
+| View | What to inspect |
+| --- | --- |
+| 40 and 54 | The vertical UPH sign and red crest face Paddock on a square brick return between the two glazed elevations. |
+| 41 and 45 | The entrance landing is open. The cross and inscription are on the wall facing Food Junction. The outer handrails remain beside the steps. |
+| 46 | Use free flight to enter C through the opening beside the cross. The short vestibule ends at an interior door. |
+| 47 | The barrier runs along Paddock parking to the existing hedge. Views 37–39 and 44 show the underpass and gates. Toggle **Raise Paddock arms** in Layers. |
+| 48 | The garden sign carries the red university seal and full name. The freestanding Grab sign has been removed. |
+| 49 and 55 | The seven basketball signs use the university artwork with the full name. The separate UPH College identity is retained on the College buildings. |
+| 50 and 51 | The pool deck is open along the Annex. Follow the tiled walkway where the blue stands used to be. |
+| 52 and 53 | Stand on each of the two modeled balconies to inspect floor depth, columns, recessed windows, doors and railings overlooking the pool. |
+
+## Dimensions and references
+
+The seven marked images supplied for V5 guide the cross, opening, square return, parking barrier, signage and poolside work. The **UPH_LOGO.svg.webp** asset supplied with the project contains the red circular seal with the university name. The model uses this artwork on C, the garden monument, the basketball signs and the Paddock sign.
+
+The C entrance has a modeled clear height of **2.05 m** and a width of **1.24 m**. Its vestibule, the wall setback, balcony depths, door and window spacing and end conditions are estimated from the marked views. The interior beyond the vestibule is outside the model. Existing terrain and campus-wide elevation controls carry over from V4.
+
+## Viewer controls and site levels
+
+1. Open **Layers → Ground & roads only** and select **North-up plan** to inspect the circulation network without buildings and trees. Turn the layer off before reviewing the entrances.
+2. Select **Drive and garden steps**, **B brick walk**, **Bazaar terrace**, **D drive and flag terrace**, **D service road**, **Pool to F**, **G crossing** and **Track bank** to follow the surface changes. Use **Gate 2 vehicle portal** for the booth. Toggle **Raise Gate 2 arms** under Layers.
+3. Hold Shift and click a visible surface to read the model elevation in metres. The main garden walk is 0.00 m. A click on a tree, roof, car, raised curb or painted line measures that item. Hide obstructing layers for a clearer reading. The lower-right readout tracks camera height over the approximate underlying grade.
+4. In Free fly, drag to look, use WASD to move, Q/E to descend/ascend, and the wheel for speed. Hold Space for precision and Shift for faster travel. Keys 1, 2 and 3 choose flight, orbit and plan. Press 3 again for the isometric view. R returns to the overview. L toggles labels. B saves a local view. P opens image export. H hides the controls and Esc restores them. The viewer allows travel through walls.
+
+## What the levels mean
+
+The model has **no surveyed vertical datum**. All elevations below are relative values chosen for this visualization. The display rounds the mesh height to centimetres for comparisons within the model. That precision does not describe real-world accuracy.
+
+| Sample location | Approximate model level | Evidence and interpretation |
+| --- | ---: | --- |
+| Garden walk at the eagle | 0.00 m | Reference plane for the other values. |
+| Paddock passage and portal | -0.07 m | Local asphalt plane, excluding the speed hump and painted lines. |
+| C front approach | -0.39 m | Paved area before the exterior steps. The upper landing is about +0.31 m. |
+| Gate 1 inbound drive | −0.50 m | Three visible steps and a raised sidewalk at the garden sign. The step count is observed. Individual rises and the driveway grade are estimated. |
+| Top landing at the sign | +0.01 m | Nearly level with the paths behind it. |
+| Gate 2 vehicle lane | −0.35 m | Relative height is inferred. The mapped lift gate helps locate the approach. |
+| B east promenade | −0.03 m | A broad brick walkway beside the building, with darker courses and raised edges. |
+| Bazaar yard | −0.39 m | The retaining edge is visible in the ground photos. Its exact drop is unknown. |
+| D west forecourt | 0.00 m | Connects to the main walk and entrance. |
+| D parking | −0.12 m | Interlocking paving, estimated bay spacing and gentle transitions. |
+| Pool apron | +0.40 m | Retains the raised pool deck from the prior model. |
+| Lane at F | −0.06 m | Road and stair alignment follow the oblique drone views. |
+| Grass beside the track | −1.44 m | The field is kept level with a graded bank alongside it. Its drop is the least certain large change on site. |
+
+The most useful measurements for recalibration would be the vertical difference between the F drive and track, the risers at the garden sign and Bazaar, and the levels at both gates. The terrain, road widths, parking counts, gate spans and clearance values are unsuitable for construction, surveying, drainage calculations or accessibility decisions.
+
+## Reference coverage
+
+- Built on the V3 terrain revision, its V2 base model and supplied OpenStreetMap export. The campus working frame is rotated 19° from north. The GLB uses metres and Y up. The viewer restores the local site frame.
+- Reviewed the six DJI images numbered 0207–0212, garden/B/HOPE/Bazaar stills and selected frames from the 101827 walkthrough. The 0208 and 0211 views inform the pool and D–F roadway. Image 0209 informs the G bend and the track edge. Ground photos 123521, 123526 and 123528 distinguish the brick walk, tree surrounds and recessed yard. The opening of 101827 shows the garden steps, road medallion and paving.
+- Used the prior walkthrough notes for 100401, 101028 and the Gate 2 portal at 5:39. The exact separation of the white canopy and dark portal, lane islands, barrier placements and arrows remains inferred. The Paddock panel uses the supplied UPH mark.
+- The earlier terrain pass compared road and building locations against Esri World Imagery. That pass used Mapzen Terrain Tiles and Copernicus GLO-30 (S07 E106) only to review broad changes. The coarse products respond to vegetation and building roofs, so the campus mesh uses editable estimated grades. The attempted DEMNAS samples returned unusable extreme values and were discarded. Source imagery, terrain rasters and personal videos are excluded from this archive.
+- The south and rear parking courts, tree islands, surrounding development and overpass details have less photographic coverage. The bridge approaches follow OSM layer information with an estimated deck rise. White and yellow markings, tree spacing, vehicles and drainage covers are illustrative. 
+
+
+## Model checks
+
+The GLB passed Khronos glTF validation with zero errors and zero warnings. Its bytes match the model embedded in the HTML. All 22 selected clearance checks passed, with nine rays per check. These include the C entrance into the vestibule, the clear landing, both balcony corridors, the pool walkway, the Paddock parking aisle, portal lanes and underpass. The source includes **checks.json** and **validation.json**. The checks address selected paths in the model. They do not establish real-world safety or surveyed clearance.
+
+The elevation audit in **levels_audit.json** records 4,216 samples along ten site surface profiles. It excludes added geometry such as the speed hump, balcony slabs and stairs.
+
+## Edit and rebuild
+
+Import **Karawaci-V5.glb** into Blender or another glTF editor. The site surfaces are named under **Site_works**. Rigid structures, steps, entrance details and the two sets of barrier arms are separate groups. Keep your edited file separate from generated builds.
+
+Edit the Paddock passage, portal and sign in `paddock.mjs`. Edit the C façade, entrance, steps, roof and gallery in `building-c.mjs`. Both are called by `model.mjs`. The pool walkway, Annex wall opening and balcony construction are in `annex-pool.mjs`. The Paddock perimeter panels, university sign materials and clearance checks are in `model.mjs`. The lane alignment and paving are in `paving.py` and the grade controls in `profile.mjs`. The named cameras are in `app.js`. Keep the names of both Paddock arms and the signal groups for the viewer controls.
+
+In the source folder, Node.js 24 can regenerate the scene using the bundled plan geometry.
+
+```sh
+npm ci
+node model.mjs
+node validate.cjs
+node build.cjs
+```
+
+For a geometry change, adjust the estimated controls in `profile.mjs` and run the commands above. Update rigid stairs and landings in `model.mjs` when changing their endpoint levels. For a change to the footprint, edit `paving.py` or the garden path controls in `walks.mjs`. The optional plan rebuild requires Python 3.12 with NumPy, Pillow and Shapely 2.1 or newer. After installing dependencies run the following in order.
+
+```sh
+node walks.mjs
+python paving.py
+node model.mjs
+node validate.cjs
+python levels_audit.py
+node build.cjs
+```
+
+The source build creates Karawaci.glb and UPH-Campus.html in that directory. To embed a separately edited GLB with compatible transforms and names, save it as Karawaci.glb there and run only the last command. The viewer expects the named groups from V5. The archive includes both precomputed plan data and the original V2 mesh input.
+
+## Credits
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Original [UPH-map repository](https://github.com/eduuphc-arch/UPH-map/tree/0e59de190c97d29ecdcc04b2404b40e8f38344a1) and the supplied V2 project. Reference sources include [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9), [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), and [Copernicus DEM](https://registry.opendata.aws/copernicus-dem/). Three.js and font notices are in the source folder. Retain map credits when sharing exports. This review package grants no additional rights in university marks or third-party materials.
+
+

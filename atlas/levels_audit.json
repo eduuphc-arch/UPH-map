@@ -1,0 +1,213 @@
+{
+  "units": "m",
+  "datum": "estimated garden walk = 0.00, surface mesh only",
+  "sampled_surfaces": {
+    "Garden walk": [
+      [
+        -76,
+        -91.2
+      ],
+      -0.0,
+      "Garden_paths"
+    ],
+    "Gate 1 inbound": [
+      [
+        -201,
+        -93
+      ],
+      -0.499,
+      "Asphalt_roads"
+    ],
+    "Garden landing": [
+      [
+        -163,
+        -86.9
+      ],
+      0.01,
+      "Garden_plinth"
+    ],
+    "B east promenade": [
+      [
+        -71,
+        -25
+      ],
+      -0.033,
+      "B_promenade_inlay"
+    ],
+    "Bazaar yard": [
+      [
+        -45,
+        -17
+      ],
+      -0.389,
+      "Bazaar_yard"
+    ],
+    "Gate 2 left lane": [
+      [
+        -177.9,
+        31.3
+      ],
+      -0.349,
+      "Asphalt_roads"
+    ],
+    "D west entrance": [
+      [
+        -3,
+        -94
+      ],
+      0.003,
+      "D_forecourt"
+    ],
+    "D parking": [
+      [
+        24,
+        -24
+      ],
+      -0.123,
+      "D_parking_and_sports_link"
+    ],
+    "Pool apron": [
+      [
+        42.75,
+        -141
+      ],
+      0.404,
+      "Pool_apron"
+    ],
+    "F approach": [
+      [
+        51.4,
+        -147
+      ],
+      -0.059,
+      "D_parking_and_sports_link"
+    ],
+    "G driveway": [
+      [
+        195,
+        -113.6
+      ],
+      -0.058,
+      "D_parking_and_sports_link"
+    ],
+    "Track edge": [
+      [
+        74,
+        -64
+      ],
+      -1.435,
+      "Sports_bank"
+    ],
+    "South lot": [
+      [
+        -50,
+        95
+      ],
+      -0.339,
+      "South_parking"
+    ],
+    "Underpass": [
+      [
+        -173.73,
+        -187.7
+      ],
+      -0.069,
+      "Asphalt_roads"
+    ],
+    "C front walk": [
+      [
+        -169,
+        -114
+      ],
+      -0.391,
+      "West_walkways"
+    ],
+    "Paddock portal": [
+      [
+        -203.7,
+        -201.18
+      ],
+      -0.069,
+      "Asphalt_roads"
+    ]
+  },
+  "profiles": {
+    "B approach": [
+      461,
+      0.0086,
+      [
+        "Asphalt_roads",
+        "Road_markings"
+      ]
+    ],
+    "Gate 1": [
+      176,
+      0.0,
+      [
+        "Asphalt_roads"
+      ]
+    ],
+    "D service road": [
+      635,
+      0.008,
+      [
+        "D_parking_and_sports_link",
+        "Block_paving_markings"
+      ]
+    ],
+    "G approach": [
+      750,
+      0.0091,
+      [
+        "D_parking_and_sports_link"
+      ]
+    ],
+    "South road": [
+      699,
+      0.0158,
+      [
+        "Asphalt_roads",
+        "Road_markings",
+        "D_parking_and_sports_link",
+        "Block_paving_markings"
+      ]
+    ],
+    "B to garden": [
+      473,
+      0.028,
+      [
+        "Garden_paths",
+        "B_promenade_inlay",
+        "B_promenade"
+      ]
+    ],
+    "C to Paddock -1": [
+      395,
+      0.0028,
+      [
+        "Asphalt_roads"
+      ]
+    ],
+    "Portal -1": [
+      116,
+      0.0,
+      [
+        "Asphalt_roads"
+      ]
+    ],
+    "C to Paddock 1": [
+      395,
+      0.0028,
+      [
+        "Asphalt_roads"
+      ]
+    ],
+    "Portal 1": [
+      116,
+      0.0,
+      [
+        "Asphalt_roads"
+      ]
+    ]
+  }
+}

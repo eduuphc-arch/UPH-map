@@ -11,6 +11,25 @@ campus-3d-map/
   qgis/      campus.qgs
 ```
 
+## V5 (`atlas/`) is the current version
+
+`atlas/` holds the V5 project (17 December 2026) and is where new work happens. It takes the finished Blender model
+(`atlas/campus.glb`, the same file as `output/campus.glb`) and adds terrain levels, both gates, C's entrance,
+the Annex balconies, parking, signs and its own viewer. `atlas/START-HERE.md` explains the views, levels and files.
+The rest of this README describes the earlier Blender and QGIS pipeline that produced that base model.
+
+To rebuild (Node.js, about 20 seconds):
+```
+cd atlas
+npm ci
+node model.mjs
+node validate.cjs
+node build.cjs
+```
+This writes `Karawaci.glb`, `UPH-Campus.html` (one file, works offline) and `web/` (for hosting: a small page with
+the model beside it). They are left out of git because they are large and can be rebuilt. The 14 view exports in the original
+zip are not in the repo either.
+
 Keep the folders together. The Blender script and the QGIS project find the data by relative path.
 
 ## What is real and what is estimated
