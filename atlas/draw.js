@@ -39,7 +39,7 @@ function labels(show){
  let v=vec()
  for(let s of [...spots].sort((a,b)=>Number(b===selected)-Number(a===selected))){
  let {pos,b,w}=s;b.hidden=true
- if(!show||(s.type===2&&!cfg.context)||(cfg.groundOnly&&s.type!==1))continue
+ if(!show||(s.type===2&&!cfg.context)||(s.far&&mode!=='plan'&&mode!=='iso'&&pos.distanceTo(camera.position)>1500)||(cfg.groundOnly&&s.type!==1))continue
  if(mode!=='plan'){
   let origin=camera===ortho?pos.clone().addScaledVector(camera.getWorldDirection(vec()),-850):camera.position
   const testRay=new T.Ray(origin,pos.clone().sub(origin).normalize())
@@ -87,7 +87,7 @@ function loop(t){
  if(mode==='fly'&&keys.size){move(dt);if(targetName!=='Custom view')title('Custom view')}
  if(dirty){
  bg.visible=mode!=='plan';bg.position.copy(camera.position)
- const dist=camera.position.y;scene.fog.near=camera===ortho?1200:Math.max(290,dist*1.62);scene.fog.far=scene.fog.near+560
+ const dist=camera.position.y;scene.fog.near=camera===ortho?1200:Math.max(420,dist*1.9);scene.fog.far=scene.fog.near+1250
  cam.near=clamp(dist*.008,.1,3);cam.updateProjectionMatrix()
  renderer.render(scene,camera);labels(cfg.labels&&!clean)
  if(!clean){
@@ -118,9 +118,11 @@ async function load(){
  if(/^tree_|^Planting$/.test(n.name))layers.trees.push(n)
  if(/^(bldg_(w(?!66105403)|menara|benton|masjid)|Context_planting)/.test(n.name)&&n.parent?.name==='OSM_base'||/^(Context_planting|bldg_w87804788[12]_crown)$/.test(n.name))layers.context.push(n)
  if(n.name==='Vehicles')layers.vehicles.push(n)
+ if(n.name.startsWith('District_buildings'))layers.context.push(n)
+ if(n.name.startsWith('District_trees'))layers.trees.push(n)
  })
  const site=model.getObjectByName('UPH')
- reviewNodes=site.children.filter(n=>!['Site_works','OSM_base','Site_steps','Roadside_detail','Diponegoro_overpass'].includes(n.name)&&!layers.context.includes(n)&&!layers.vehicles.includes(n)&&!layers.trees.includes(n))
+ reviewNodes=site.children.filter(n=>!['Site_works','OSM_base','Site_steps','Roadside_detail','Diponegoro_overpass','District'].includes(n.name)&&!layers.context.includes(n)&&!layers.vehicles.includes(n)&&!layers.trees.includes(n))
  for(const n of model.getObjectByName('OSM_base').children)if(!/^(area_|field_|pool_deck|garden_lawn|ground)/.test(n.name)&&!layers.context.includes(n)&&!layers.trees.includes(n))reviewNodes.push(n)
  paddockArms=['Paddock_arm_south','Paddock_arm_north'].map(n=>model.getObjectByName(n))
  booms=['Gate2_boom_A','Gate2_boom_B'].map(n=>model.getObjectByName(n))

@@ -31,9 +31,9 @@ sun.castShadow=true;sun.target.position.set(0,0,-69);scene.add(sun,sun.target,sk
 Object.assign(sun.shadow.camera,{left:-310,right:310,top:285,bottom:-285,near:10,far:1120});sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.mapSize.setScalar(Math.min(4096,renderer.capabilities.maxTextureSize));sun.shadow.bias=-.000075;sun.shadow.normalBias=.12
 const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.23;pm.dispose()
-const bg=new T.Mesh(new T.SphereGeometry(2000,32,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 n;void main(){n=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 n; void main(){gl_FragColor=vec4(mix(vec3(.85,.91,.91),vec3(.18,.51,.80),smoothstep(-.07,.79,normalize(n).y)),1.);\n#include <colorspace_fragment>\n}'}))
+const bg=new T.Mesh(new T.SphereGeometry(2000,32,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 n;void main(){n=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 n; void main(){gl_FragColor=vec4(mix(vec3(.799,.871,.863),vec3(.18,.51,.80),smoothstep(.0,.79,normalize(n).y)),1.);\n#include <colorspace_fragment>\n}'}))
 scene.add(bg);scene.background=new T.Color('#e7f0ef');scene.fog=new T.Fog('#e7f0ef',460,1090)
-const floor=new T.Mesh(new T.PlaneGeometry(3700,3700),new T.MeshStandardMaterial({color:'#dcdfd5'}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.45;floor.receiveShadow=true;scene.add(floor)
+const floor=new T.Mesh(new T.PlaneGeometry(9000,9000),new T.MeshStandardMaterial({color:'#b3bf94'}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.9;floor.receiveShadow=true;scene.add(floor)
 let camera=cam,model,controls,mode='fly',moving=false,dirty=true,focus=vec(0,5,-74),selected=null,anim=null,opened='',clean=false,hintTimer,views=[],targetName='Campus overview',ready=false
 let cfg={groundOnly:false,openGate:false,openPaddock:true,labels:true,trees:true,context:true,vehicles:true,shadows:true,compare:false,mini:true,fov:37,speed:18,az:135,el:52}
 const layers={trees:[],context:[],vehicles:[]},keys=new Set()
@@ -93,16 +93,24 @@ let places=[
  ['Annex upper balcony',[35.378,9.292,-156.345],[22.647,9.077,-154.648],72],
  ['C square corner',[-178.672,9.91,-169.749],[-162.232,12.921,-150.57],61],
  ['Basketball court frontage',[-72.442,2.317,-130.06],[-64.231,4.965,-155.593],42],
- ['North-up plan',[0,600,-70],[0,0,-70],37,'plan']
+ ['North-up plan',[0,600,-70],[0,0,-70],37,'plan'],
+ ['Lippo Karawaci district',[-420,620,980],[-150,0,-120],46],
+ ['Imperial Klub Golf and lakes',[-250,150,120],[-800,0,560],50],
+ ['Supermall Karawaci',[-180,120,-330],[-560,10,-130],50],
+ ['Toll road and woods',[330,90,-330],[-120,0,-520],55],
+ ['Situ Kelapa Dua',[250,120,180],[650,0,560],52],
+ ['District plan',[-120,600,-40],[-120,0,-40],37,'plan',.16]
 ]
 for(let v of places)if(v[1][1]<8){
  let d=grade(v[1][0],v[1][2]);v[1][1]+=d;v[2][1]+=d
 }
 let markers=[
- ['D',26,33,-94],['F',71,54,-165],['E',-54,23,-171],['C',-149,31,-152],['B',-121,16,-23],['A',-207,67,-55],['G · Dormitory',206,35,-136],['MYC',-110,20,-132],['Annex',9,32,-165],['Paddock',-94,11,-192],['Hope',-152,16,-62],['Gym',-10,14,-128],['Basketball',-57,14,-131],['Pool',21,1,-139,1],['Soccer field',124,1,-46,1],['Grandstand',176,13,-49],['Futsal',210,12,-72],['Flag garden',-4,2,-69,1],['Bazaar',-42,1,-20,1],['Parking D',20,1,-26,1],['Gate 1',-231,7,-90,1],['Gate 2',-175.3,5,40,1],['Menara Matahari',-206,115,0,2],['Dynaplast',-211,68,-123,2],['Golf Karawaci',-229,87,124,2],['UPH College',-87,3.5,-145,1],['Eagle',-70,4.5,-86.97,1],['Lobby',-89.6,3.61,-162.6,1],['Food Junction',-97,3.3,-127,1]]
-let spots=markers.map(([name,x,y,z,type=0],i)=>{
+ ['D',26,33,-94],['F',71,54,-165],['E',-54,23,-171],['C',-149,31,-152],['B',-121,16,-23],['A',-207,67,-55],['G · Dormitory',206,35,-136],['MYC',-110,20,-132],['Annex',9,32,-165],['Paddock',-94,11,-192],['Hope',-152,16,-62],['Gym',-10,14,-128],['Basketball',-57,14,-131],['Pool',21,1,-139,1],['Soccer field',124,1,-46,1],['Grandstand',176,13,-49],['Futsal',210,12,-72],['Flag garden',-4,2,-69,1],['Bazaar',-42,1,-20,1],['Parking D',20,1,-26,1],['Gate 1',-231,7,-90,1],['Gate 2',-175.3,5,40,1],['Menara Matahari',-206,115,0,2],['Dynaplast',-211,68,-123,2],['Golf Karawaci',-229,87,124,2],['UPH College',-87,3.5,-145,1],['Eagle',-70,4.5,-86.97,1],['Lobby',-89.6,3.61,-162.6,1],['Food Junction',-97,3.3,-127,1],
+ // Landmarks beyond the campus. The last value is the viewing distance used when a label is clicked.
+ ['Supermall Karawaci',-552,26,-134,2,330],['Benton Junction',-319,17,-63,2,150],['Menara CIMB Niaga',-312,86,-180,2,230],['Imperial Klub Golf',-757,5,694,2,420],['Amartapura',-15,170,411,2,420],['Fairview & Hillcrest',-1144,170,-39,2,420],['Siloam Hospital',-1535,34,12,2,300],['Jakarta–Merak toll road',-172,9,-501,2,260],['Situ Kelapa Dua',679,4,544,2,380],['Universitas Gunadarma',559,38,73,2,220]]
+let spots=markers.map(([name,x,y,z,type=0,far=0],i)=>{
  let b=document.createElement('button');b.className='pin '+(type===1?'area':!type?'main':'');b.textContent=name;b.title='Focus on '+name;b.hidden=true
- let item={name,pos:vec(x,y,z),type,b,w:Math.max(28,name.length*7.4+15)}
+ let item={name,pos:vec(x,y,z),type,far,b,w:Math.max(28,name.length*7.4+15)}
  b.onclick=()=>lookAt(item);$('pins').append(b);return item
 })
 function note(m){clearTimeout(hintTimer);$('toast').textContent=m;$('toast').hidden=false;hintTimer=setTimeout(()=>$('toast').hidden=true,2800)}
@@ -142,8 +150,8 @@ function setMode(m){
  cam.position.copy(focus).add(vec(-88,228,198));cam.lookAt(focus);cfg.fov=42;cam.fov=42;cam.updateProjectionMatrix()
  }
  if(m!=='fly'){
- controls=new OrbitControls(camera,el);controls.target.copy(focus);controls.minDistance=1;controls.maxDistance=1080;controls.maxPolarAngle=Math.PI*.493;controls.enableRotate=camera===cam
- controls.minZoom=.24;controls.maxZoom=90;controls.screenSpacePanning=camera===ortho
+ controls=new OrbitControls(camera,el);controls.target.copy(focus);controls.minDistance=1;controls.maxDistance=1900;controls.maxPolarAngle=Math.PI*.493;controls.enableRotate=camera===cam
+ controls.minZoom=.1;controls.maxZoom=90;controls.screenSpacePanning=camera===ortho
  if(camera===ortho)controls.mouseButtons.LEFT=T.MOUSE.PAN
  controls.update();controls.addEventListener('start',()=>{anim=null});controls.addEventListener('change',()=>{focus.copy(controls.target);dirty=true})
  }
@@ -172,7 +180,7 @@ function lookAt(item){
  const p=item.pos.clone();p.y*=.38
  if(camera===ortho){p.y=mode==='plan'?0:p.y;ortho.position.sub(controls.target).add(p);controls.target.copy(p);ortho.zoom=2.1;ortho.updateProjectionMatrix();controls.update();title(item.name);closePanel()}
  else{
- let offset=cam.position.clone().sub(p);offset.y=Math.max(offset.y,.37*offset.length(),6);offset.setLength(Math.max(62,item.pos.y*1.85, item.name==='Soccer field'?170:0))
+ let offset=cam.position.clone().sub(p);offset.y=Math.max(offset.y,.37*offset.length(),6);offset.setLength(Math.max(62,item.pos.y*1.85, item.name==='Soccer field'?170:0,item.far))
  const matches={C:39,Paddock:36,D:8,'UPH College':7,'Gate 1':3,'Gate 2':21,Basketball:22,Eagle:16,Lobby:17,'Food Junction':18,'Flag garden':9,Pool:12,'Soccer field':13};if(matches[item.name])go(places[matches[item.name]]);else go([item.name,p.clone().add(offset).toArray(),p.toArray(),48,mode])
  }
  selected=item;dirty=true

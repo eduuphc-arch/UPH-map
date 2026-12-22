@@ -2,7 +2,16 @@
 
 Lippo Karawaci · 17 December 2026
 
-Open **UPH-Campus-V5.html** in desktop Chrome or Edge. The entire model is embedded for offline use. Click the current view name at the bottom to search 56 camera presets. The numbers printed on **UPH-V5-Review.jpg** match the list. The **Views** folder contains individual 1920 × 1080 exports.
+Open **UPH-Campus-V5.html** in desktop Chrome or Edge. The entire model is embedded for offline use. Click the current view name at the bottom to search 62 camera presets. The numbers printed on **UPH-V5-Review.jpg** match the list. The **Views** folder contains individual 1920 × 1080 exports.
+
+## The district around the campus (22 December 2026)
+
+The ground beyond the campus is now drawn out to about 1.3–1.8 km: Supermall Karawaci, Benton Junction, the Imperial Klub Golf course and its lakes, Amartapura, Fairview and Hillcrest, Siloam Hospital, Situ Kelapa Dua, the Jakarta–Merak toll road and the housing clusters. Views 57–62 cover it, and **Layers → Surrounding buildings** hides the buildings.
+
+- Building outlines, roads, water and the golf course come from an OpenStreetMap extract (`district_osm.json`, 22 December 2026).
+- Heights are mapped for most of the towers. Houses, shops, Supermall (20 m) and Siloam (28 m) are estimates. Roof shapes, roof colours, tree positions and the bridge heights are illustrative.
+- Some woodland, including the strip between Paddock's road and the toll road, is missing from OpenStreetMap. It was outlined by eye from satellite imagery.
+- To change it, edit the settings at the top of `district.py` (`EDGE` for the extent, `HEIGHT` for heights, `WOODS`), run `python district.py`, then `node model.mjs`, `node validate.cjs` and `node build.cjs`.
 
 ## Where to look
 

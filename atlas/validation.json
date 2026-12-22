@@ -1,7 +1,7 @@
 {
   "mimeType": "model/gltf-binary",
   "validatorVersion": "2.0.0-dev.3.10",
-  "validatedAt": "2026-12-17T12:24:23.954Z",
+  "validatedAt": "2026-12-22T06:46:08.145Z",
   "issues": {
     "numErrors": 0,
     "numWarnings": 0,
@@ -24,25 +24,31 @@
         "code": "IMAGE_NPOT_DIMENSIONS",
         "message": "Image has non-power-of-two dimensions: 256x320.",
         "severity": 2,
-        "pointer": "/images/22"
+        "pointer": "/images/21"
       },
       {
         "code": "IMAGE_NPOT_DIMENSIONS",
         "message": "Image has non-power-of-two dimensions: 1536x800.",
         "severity": 2,
-        "pointer": "/images/28"
+        "pointer": "/images/27"
       },
       {
         "code": "IMAGE_NPOT_DIMENSIONS",
         "message": "Image has non-power-of-two dimensions: 1024x241.",
         "severity": 2,
-        "pointer": "/images/38"
+        "pointer": "/images/37"
       },
       {
         "code": "IMAGE_NPOT_DIMENSIONS",
         "message": "Image has non-power-of-two dimensions: 1280x400.",
         "severity": 2,
-        "pointer": "/images/39"
+        "pointer": "/images/38"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 768x768.",
+        "severity": 2,
+        "pointer": "/images/40"
       },
       {
         "code": "IMAGE_NPOT_DIMENSIONS",
@@ -60,7 +66,7 @@
         "code": "IMAGE_NPOT_DIMENSIONS",
         "message": "Image has non-power-of-two dimensions: 768x768.",
         "severity": 2,
-        "pointer": "/images/43"
+        "pointer": "/images/44"
       },
       {
         "code": "IMAGE_NPOT_DIMENSIONS",
@@ -82,21 +88,15 @@
       },
       {
         "code": "IMAGE_NPOT_DIMENSIONS",
-        "message": "Image has non-power-of-two dimensions: 768x768.",
+        "message": "Image has non-power-of-two dimensions: 1024x380.",
         "severity": 2,
         "pointer": "/images/48"
       },
       {
         "code": "IMAGE_NPOT_DIMENSIONS",
-        "message": "Image has non-power-of-two dimensions: 1024x380.",
-        "severity": 2,
-        "pointer": "/images/50"
-      },
-      {
-        "code": "IMAGE_NPOT_DIMENSIONS",
         "message": "Image has non-power-of-two dimensions: 2048x710.",
         "severity": 2,
-        "pointer": "/images/51"
+        "pointer": "/images/49"
       }
     ],
     "truncated": false
@@ -112,7 +112,7 @@
         "pointer": "/buffers/0",
         "mimeType": "application/gltf-buffer",
         "storage": "glb",
-        "byteLength": 53736248
+        "byteLength": 58792776
       },
       {
         "pointer": "/images/0",
@@ -393,7 +393,7 @@
         "storage": "buffer-view",
         "image": {
           "width": 256,
-          "height": 256,
+          "height": 320,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -406,7 +406,7 @@
         "storage": "buffer-view",
         "image": {
           "width": 256,
-          "height": 320,
+          "height": 256,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -419,7 +419,7 @@
         "storage": "buffer-view",
         "image": {
           "width": 256,
-          "height": 256,
+          "height": 512,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -432,7 +432,7 @@
         "storage": "buffer-view",
         "image": {
           "width": 256,
-          "height": 512,
+          "height": 256,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -457,8 +457,8 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 256,
-          "height": 256,
+          "width": 512,
+          "height": 512,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -470,8 +470,8 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 512,
-          "height": 512,
+          "width": 1536,
+          "height": 800,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -483,8 +483,8 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 1536,
-          "height": 800,
+          "width": 512,
+          "height": 512,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -509,8 +509,8 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 512,
-          "height": 512,
+          "width": 256,
+          "height": 256,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -522,8 +522,8 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 256,
-          "height": 256,
+          "width": 512,
+          "height": 512,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -600,19 +600,6 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 512,
-          "height": 512,
-          "format": "rgba",
-          "primaries": "srgb",
-          "transfer": "srgb",
-          "bits": 8
-        }
-      },
-      {
-        "pointer": "/images/38",
-        "mimeType": "image/png",
-        "storage": "buffer-view",
-        "image": {
           "width": 1024,
           "height": 241,
           "format": "rgba",
@@ -622,7 +609,7 @@
         }
       },
       {
-        "pointer": "/images/39",
+        "pointer": "/images/38",
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
@@ -635,12 +622,25 @@
         }
       },
       {
-        "pointer": "/images/40",
+        "pointer": "/images/39",
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
           "width": 512,
           "height": 512,
+          "format": "rgba",
+          "primaries": "srgb",
+          "transfer": "srgb",
+          "bits": 8
+        }
+      },
+      {
+        "pointer": "/images/40",
+        "mimeType": "image/png",
+        "storage": "buffer-view",
+        "image": {
+          "width": 768,
+          "height": 768,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -678,8 +678,8 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 768,
-          "height": 768,
+          "width": 512,
+          "height": 512,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -691,8 +691,8 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 512,
-          "height": 512,
+          "width": 768,
+          "height": 768,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -743,32 +743,6 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 768,
-          "height": 768,
-          "format": "rgba",
-          "primaries": "srgb",
-          "transfer": "srgb",
-          "bits": 8
-        }
-      },
-      {
-        "pointer": "/images/49",
-        "mimeType": "image/png",
-        "storage": "buffer-view",
-        "image": {
-          "width": 256,
-          "height": 256,
-          "format": "rgba",
-          "primaries": "srgb",
-          "transfer": "srgb",
-          "bits": 8
-        }
-      },
-      {
-        "pointer": "/images/50",
-        "mimeType": "image/png",
-        "storage": "buffer-view",
-        "image": {
           "width": 1024,
           "height": 380,
           "format": "rgba",
@@ -778,7 +752,7 @@
         }
       },
       {
-        "pointer": "/images/51",
+        "pointer": "/images/49",
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
@@ -791,12 +765,38 @@
         }
       },
       {
-        "pointer": "/images/52",
+        "pointer": "/images/50",
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
           "width": 512,
           "height": 512,
+          "format": "rgba",
+          "primaries": "srgb",
+          "transfer": "srgb",
+          "bits": 8
+        }
+      },
+      {
+        "pointer": "/images/51",
+        "mimeType": "image/png",
+        "storage": "buffer-view",
+        "image": {
+          "width": 256,
+          "height": 256,
+          "format": "rgba",
+          "primaries": "srgb",
+          "transfer": "srgb",
+          "bits": 8
+        }
+      },
+      {
+        "pointer": "/images/52",
+        "mimeType": "image/png",
+        "storage": "buffer-view",
+        "image": {
+          "width": 1024,
+          "height": 256,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -821,7 +821,7 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 1024,
+          "width": 256,
           "height": 256,
           "format": "rgba",
           "primaries": "srgb",
@@ -867,17 +867,43 @@
           "transfer": "srgb",
           "bits": 8
         }
+      },
+      {
+        "pointer": "/images/58",
+        "mimeType": "image/png",
+        "storage": "buffer-view",
+        "image": {
+          "width": 256,
+          "height": 256,
+          "format": "rgba",
+          "primaries": "srgb",
+          "transfer": "srgb",
+          "bits": 8
+        }
+      },
+      {
+        "pointer": "/images/59",
+        "mimeType": "image/png",
+        "storage": "buffer-view",
+        "image": {
+          "width": 256,
+          "height": 256,
+          "format": "rgba",
+          "primaries": "srgb",
+          "transfer": "srgb",
+          "bits": 8
+        }
       }
     ],
     "animationCount": 0,
-    "materialCount": 272,
+    "materialCount": 305,
     "hasMorphTargets": false,
     "hasSkins": false,
     "hasTextures": true,
     "hasDefaultScene": true,
-    "drawCallCount": 840,
-    "totalVertexCount": 1818014,
-    "totalTriangleCount": 894856,
+    "drawCallCount": 671,
+    "totalVertexCount": 2124052,
+    "totalTriangleCount": 1368022,
     "maxUVs": 1,
     "maxInfluences": 0,
     "maxAttributes": 3

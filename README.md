@@ -18,6 +18,8 @@ campus-3d-map/
 the Annex balconies, parking, signs and its own viewer. `atlas/START-HERE.md` explains the views, levels and files.
 The rest of this README describes the earlier Blender and QGIS pipeline that produced that base model.
 
+The Lippo Karawaci district around the campus comes from `atlas/district.py` and `atlas/district_osm.json`.
+
 To rebuild (Node.js, about 20 seconds):
 ```
 cd atlas

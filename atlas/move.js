@@ -37,10 +37,10 @@ window.addEventListener('keydown',e=>{
  if(name){if(clean&&!['hide','reset','toggleLabel'].includes(name))toggleClean();if(name==='toggleLabel'){cfg.labels=!cfg.labels;dirty=true;closePanel()}else $(name).click()}
 })
 window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>{keys.clear();drag=null})
-for(let m of ['fly','orbit','plan'])$(m).onclick=()=>{closePanel();if(m==='plan')go(mode==='plan'?places[1]:places.at(-1));else{setMode(m);title('Custom view')}}
+for(let m of ['fly','orbit','plan'])$(m).onclick=()=>{closePanel();if(m==='plan')go(mode==='plan'?places[1]:places.find(p=>p[0]==='North-up plan'));else{setMode(m);title('Custom view')}}
 $('in').onclick=()=>zoom(1);$('out').onclick=()=>zoom(-1);$('reset').onclick=()=>go(places[0]);$('focus').onclick=()=>selected?lookAt(selected):choose()
 $('direction').onclick=()=>{
- if(camera===ortho){go(places.at(-1));return}
+ if(camera===ortho){go(places.find(p=>p[0]==='North-up plan'));return}
  anim=null
  if(mode==='fly'){cam.rotation.y=19*deg;refocus()}else{let d=cam.position.distanceTo(focus),y=cam.position.y-focus.y,r=Math.sqrt(Math.max(0,d*d-y*y));cam.position.set(Math.sin(19*deg)*r,y,Math.cos(19*deg)*r).add(focus);controls.update()}
 }

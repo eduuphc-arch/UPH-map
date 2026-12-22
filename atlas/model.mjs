@@ -2,6 +2,7 @@ import {poolGalleries} from './annex-pool.mjs'
 import {addPaddock} from './paddock.mjs'
 import {addBuildingC} from './building-c.mjs'
 import {makeGround} from './ground.mjs'
+import {addDistrict} from './district.mjs'
 import {grade,levels,bridgeLift} from './profile.mjs'
 // Bake the repository's procedural materials into an editable, self-contained glTF.
 import * as THREE from 'three'
@@ -1584,6 +1585,7 @@ for(const [g,list] of cache){
  }
 }
 
+addDistrict({T,root,base,group,surface,tile,fill,speckle,glassGrad,turf:finishes.grass[0]})
 // Checks are in the working frame immediately before reorientation for export.
 root.updateMatrixWorld(true)
 const checks=[]
@@ -1633,7 +1635,7 @@ fs.writeFileSync('checks.json',JSON.stringify({minimumBedClearance:margin,checks
 const final=new T.Group();final.name='UPH';final.rotation.y=-angle
 for(const c of [...root.children]) final.add(c)
 root.add(final);root.updateMatrixWorld(true)
-root.traverse(o=>{if(o.isMesh){let m=o.material;if(!m.name)m.name=Object.keys(matCache).find(k=>matCache[k]===m)||o.name;if(!m.map)o.geometry.deleteAttribute('uv');o.geometry.normalizeNormals()}})
+root.traverse(o=>{if(o.isMesh){let m=o.material;if(!m.name)m.name=Object.keys(matCache).find(k=>matCache[k]===m)||o.name;if(!m.map)o.geometry.deleteAttribute('uv');if(o.geometry.attributes.normal)o.geometry.normalizeNormals()}})
 root.userData={credits:'UPH-map / eduuphc-arch, map data Ã‚Â© OpenStreetMap contributors, ODbL 1.0',units:'metres',note:'V5. Estimated relative levels, no survey datum. OSM centre lines and photographic observations.'}
 console.log('Exporting')
 let result=await new GLTFExporter().parseAsync(root,{binary:true,onlyVisible:true})
