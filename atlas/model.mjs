@@ -26,26 +26,29 @@ const TRACK = {cx:132.5, cy:3.0, axis:71.0};     // same as TRACK in dress_campu
 let seed = 12345;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const texCache = {}, matCache = {};
+// Window panes drawn with glassGrad are also recorded in a mask (G = roughness, B = metalness), so that glass
+// mirrors the sky while the wall around it stays matt. Small tiles are drawn at twice their nominal size.
+const maskCtx = new WeakMap(), glassMask = new WeakMap();
 function canvasTex(key, w, h, draw){
   if (texCache[key]) return texCache[key];
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'); seed = 12345; draw(g, w, h);
+  const k = w <= 256 ? 2 : 1, c = document.createElement('canvas'), mc = document.createElement('canvas');
+  c.width = w * k; c.height = h * k; mc.width = Math.min(512, w * k); mc.height = Math.max(1, Math.round(h * mc.width / w));
+  const g = c.getContext('2d'), mg = mc.getContext('2d'), rec = {g:mg, used:false};
+  g.scale(k, k); mg.scale(mc.width / w, mc.height / h); mg.fillStyle = '#00ff00'; mg.fillRect(0, 0, w, h); maskCtx.set(g, rec);
+  seed = 12345; draw(g, w, h);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  if (rec.used){ const mt = new THREE.CanvasTexture(mc); mt.wrapS = mt.wrapT = THREE.RepeatWrapping; glassMask.set(t, mt); }
   return texCache[key] = t;
 }
-function speckle(g, w, h, amt, n, sz = 2){
-  for (let i = 0; i < n; i++){
-    const v = (rnd() - .5) * amt;
-    g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(0,0,0,${-v})`;
-    g.fillRect(rnd() * w, rnd() * h, sz * (0.5 + rnd()), sz * (0.5 + rnd()));
-  }
-}
-const fill = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+// Grain is added by the viewer's shader at every scale, so the stored textures stay clean and small.
+function speckle(){}
+const fill = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); const m = maskCtx.get(g); if (m){ m.g.fillStyle = '#00ff00'; m.g.fillRect(x, y, w, h); } };
 function glassGrad(g, x, y, w, h, top, bot){
   const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, top); gr.addColorStop(1, bot);
   g.fillStyle = gr; g.fillRect(x, y, w, h);
+  const m = maskCtx.get(g); if (m){ m.used = true; m.g.fillStyle = '#001200'; m.g.fillRect(x, y, w, h); }
 }
 function brickCourses(g, x0, y0, w, h, base, rows, cols){
   fill(g, '#d9d2c6', x0, y0, w, h);
@@ -322,14 +325,21 @@ base.rotation.y=angle;base.name='OSM_base';root.add(base);root.updateMatrixWorld
 const group=(name,p=root)=>{let g=new T.Group();g.name=name;p.add(g);return g}
 const mat=new Map(),cache=new Map()
 function surface(c){if(c.isMaterial)return c;if(!mat.has(c)){let m=new T.MeshStandardMaterial({color:c,roughness:.78});m.name=c;mat.set(c,m)}return mat.get(c)}
+// Plants are exported as positions and sizes (FLORA); the viewer grows them. Simple stand-ins take part in the clearance
+// checks and are removed before the export.
+const FLORA=[],HEDGES=[],HEDGE='#57773a',VEG=new T.MeshStandardMaterial({color:'#4e794b'});VEG.name='flora_proxy'
+const KIND={rain:0,round:1,palm:2,bush:3}
+let veg=false
+const asVeg=fn=>{veg=true;try{fn()}finally{veg=false}}
 function part(g,geo,c,x,y,z,rot=0){
+ if(veg)c=VEG
  let m=surface(c);if(!cache.has(g))cache.set(g,new Map());let k=cache.get(g);if(!k.has(m))k.set(m,[])
  if(geo.index)geo=geo.toNonIndexed()
  k.get(m).push(geo.rotateY(rot).translate(x,y,z))
 }
 const box=(g,c,x,y,z,w,h,d,rot=0)=>part(g,new T.BoxGeometry(w,h,d),c,x,y,z,rot)
 const round=(g,c,x,y,z,r,h,s=12,r2=r)=>part(g,new T.CylinderGeometry(r2,r,h,s),c,x,y,z)
-function bar(g,c,a,b,width,height,y){let [x,z]=a,[u,v]=b;box(g,c,(x+u)/2,y,(z+v)/2,Math.hypot(u-x,v-z)+.02,height,width,-Math.atan2(v-z,u-x))}
+function bar(g,c,a,b,width,height,y){if(c===HEDGE&&!veg){HEDGES.push({g,a,b,width,height,y});return asVeg(()=>bar(g,c,a,b,width,height,y))}let [x,z]=a,[u,v]=b;box(g,c,(x+u)/2,y,(z+v)/2,Math.hypot(u-x,v-z)+.02,height,width,-Math.atan2(v-z,u-x))}
 function placard(g,text,x,y,z,w,h,r=0,bg='#144547',ink='#fffbea'){
  const t=canvasTex('text_'+text,1024,Math.max(50,1024*h/w|0),(c,W,H)=>{fill(c,bg,0,0,W,H);c.fillStyle=ink;c.font='bold '+(H*.64)+'px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(text,W/2,H*.53,W*.94)})
  part(g,new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t}),x,y,z,r)
@@ -514,6 +524,7 @@ let seed2=4958
 const rand=()=> (seed2=seed2*16807%2147483647)/2147483647
 function tree(x,z,h,ctx=false){
  const g=ctx?woods:garden
+ veg=true;if(!ctx)FLORA.push({g,x,y:0,z,h:h*1.02,r:h*.52,kind:KIND.rain})
  round(g,'#655644',x,h*.3,z,h*.023,h*.6,7,h*.013)
  let col=['#4e794b','#466e48','#5f8648','#6d8d50','#416d56'][Math.floor(rand()*5)]
  let k=ctx?2:5
@@ -521,7 +532,9 @@ function tree(x,z,h,ctx=false){
   let t=i*6.28/k,r=h*(ctx?.14:.27),s=h*(.26+rand()*.109)
   part(g,new T.IcosahedronGeometry(1,ctx?0:1).scale(s,h*(.18+rand()*.095),s*.92),col,x+Math.sin(t)*r,h*(.64+rand()*.15),z+Math.cos(t)*r)
  }
+ veg=false
 }
+function palm(g,x,y,z,h){FLORA.push({g,x,y,z,h,r:Math.min(3.2,h*.42),kind:KIND.palm});asVeg(()=>round(g,'#8b8172',x,y+h*.45,z,.16,h*.9,7))}
 function hedge(a,b){
  bar(garden,'#57773a',a,b,1,.87,.64);bar(garden,stone,a,b,1.25,.24,.24)
 }
@@ -610,6 +623,10 @@ function slabs(name,color,line,count=4){return tile(name,(ctx,w,h)=>{
 const quartz=slabs('Walkway stone',[166,162,151],'#726e67'),ivory=slabs('Porcelain',[235,226,210],'#bcb3a2'),slate=slabs('Graphite tile',[87,86,79],'#4f4b42')
 const lampWhite=new T.MeshStandardMaterial({color:0xfffceb,emissive:0xfffee6,emissiveIntensity:1.2})
 function foliage(g,x,y,z,r){
+ FLORA.push({g,x,y,z,h:r*.95,r:r*.95,kind:KIND.bush})
+ return asVeg(()=>leafBalls(g,x,y,z,r))
+}
+function leafBalls(g,x,y,z,r){
  for(let j=0;j<9;j++){
  let a=j*2.4,t=r*Math.sqrt(j/10)*.58
  oval(g,['#456b38','#66863d','#7e9c48'][j%3],x+t*Math.sin(a),y+r*(.54-j*.045),z+t*Math.cos(a),r*.47,r*.39,r*.45,0,0,0)
@@ -817,7 +834,6 @@ console.log('Garden trees shifted',moved)
 for(let [x,z,h] of [[-84,-98,15],[-84,-78,14],[-81,-95,17],[-54,-89,13],[-56,-76,16],[-76,-78,12],[-46,-82,14],[-38,-96,16],[-111,-89,15],[-130,-87,13],[-145,-99,16],[-145,-76,13]]){
  if(clearAt(x,z)<1)continue
  tree(x,z,h)
- for(let k=0;k<4;k++)beam(garden,'#675944',[x,h*.25,z],[x+Math.cos(k*1.57)*h*.31,h*.65,z+Math.sin(k*1.57)*h*.31],h*.021,.065)
 }
 for(let [x,z] of [[-144,-85],[-134,-94],[-119,-90],[-114,-97],[-85,-89],[-77,-80],[-59,-88],[-41,-85],[-29,-98],[-45,-68],[-66,-56],[-66,-36],[-66,-17],[-66,8],[-66,30],[-104,-103]]){
  if(clearAt(x,z)<.68)continue
@@ -1441,9 +1457,14 @@ for(let i=0;i<3;i++){
  const y=-.088+.123*i
  textureBox(fixed,quartz,-60.92-.402*i,y-.18,-37.3,.411,.36,3.57,1.8)
 }
+// The Bazaar keeps two trees, both at its garden end. The draw of the random heights stays as it was for nine.
 for(let x of [-51.8,-42.16,-32.56])for(let z of [-33.64,-19.55,-5.55]){
- envelope(detailing,gray,x,z,2.4,2.4,.184,.128,.114);tree(x,z,10.8+rand()*3)
+ const h=10.8+rand()*3
+ if(z>-30||x===-42.16){for(let i=0;i<16;i++)rand();continue}
+ envelope(detailing,gray,x,z,2.4,2.4,.184,.128,.114);tree(x,z,h)
 }
+// Nine saplings of the older model stood under them.
+for(const o of [...base.children])if(/^tree_/.test(o.name)&&o.scale.x<.5)o.removeFromParent()
 for(let z of [-41.1,-28,-14.3,-.8]){
  const x=-69.8
  mortar(detailing,x,.407,z,1.02,.41,5.64)
@@ -1513,9 +1534,9 @@ for(let [x,z] of [[97,-242.8],[68,-224.5],[49,-222],[30,-222.5]]){
  if(h>.5)box(bridgeGroup,'#a39e93',x,h/2+grade(x,z),z,1.061,h,3.98)
 }
 // Street and entrance details use the same frame as the site surfaces.
-addGate2({T,grade,group,part,box,bar,beam,round,oval,placard,pillar,fence,tree,foliage,planter,garden,vehicle,canvasTex,uphMark,fill,led,lampWhite,brickSurface,mortar,white,light,steel,iron,stone,gray,cream,detailing})
+addGate2({T,grade,group,part,box,bar,beam,round,oval,placard,pillar,fence,tree,foliage,planter,garden,vehicle,palm,canvasTex,uphMark,fill,led,lampWhite,brickSurface,mortar,white,light,steel,iron,stone,gray,cream,detailing})
 addPaddock({T,grade,group,box,part,bar,beam,round,oval,white,light,steel,iron,stone,glass,polished,lampWhite,tree,foliage,garden,vehicle,canvasTex,uphMark,fill,detailing})
-addBuildingC({T,group,box,bar,part,beam,round,oval,white,light,steel,iron,stone,polished,lampWhite,planter,textureBox,quartz,slate,ivory,mortar,raisedLetters,canvasTex,emblem,placard,foliage,garden,grade,vehicle,skyPane,walnut,brickSurface})
+addBuildingC({T,palm,group,box,bar,part,beam,round,oval,white,light,steel,iron,stone,polished,lampWhite,planter,textureBox,quartz,slate,ivory,mortar,raisedLetters,canvasTex,emblem,placard,foliage,garden,grade,vehicle,skyPane,walnut,brickSurface})
 addMalls({T,group,part,box,bar,beam,round,canvasTex,fill,speckle,glassGrad,vehicle,foliage})
 poolGalleries({T,get,group,box,beam,round,textureBox,quartz,slate,white,cream,light,iron,steel,polished,glass,annex,lampWhite})
 // Slopes apply to ground detail only. Higher architectural elements retain level floors.
@@ -1543,7 +1564,7 @@ for(const [g,list] of cache){
  }
 }
 
-addDistrict({T,root,base,group,surface,tile,fill,speckle,glassGrad})
+const district=addDistrict({T,root,base,group,surface,tile,fill,speckle,glassGrad})
 // Checks are in the working frame immediately before reorientation for export.
 root.updateMatrixWorld(true)
 const checks=[]
@@ -1593,6 +1614,28 @@ for(let k=1;k<=2;k++)clearance('Annex balcony '+k,[-20.462,-155.674],[38.374,-15
 clearance('Paddock parking aisle',[-175.4,-199.135],[38,-199.674],1.18,2.35,.126)
 fs.writeFileSync('checks.json',JSON.stringify({minimumBedClearance:margin,checks},null,2))
 
+// Swap the plant stand-ins for a list of positions: x, ground level, z, height, crown radius, kind, seed.
+{
+ const rows=[],hedges=[],v=new V3(),graded=[paving,south,detailing,garden,cars,sport]
+ const place=(g,x,y,z)=>v.set(x,y+(graded.includes(g)?grade(x+g.position.x,z+g.position.z):0),z).applyMatrix4(g.matrixWorld)
+ for(const f of FLORA){place(f.g,f.x,f.y,f.z);rows.push([v.x,v.y,v.z,f.h,f.r,f.kind])}
+ for(const o of [...base.children])if(/^tree_/.test(o.name)){
+  const b=new T.Box3().setFromObject(o),w=o.getWorldPosition(new V3());rows.push([w.x,b.min.y,w.z,b.max.y-b.min.y,(b.max.x-b.min.x+b.max.z-b.min.z)/4,KIND.rain]);o.removeFromParent()
+ }
+ const near=rows.length
+ for(const [x,z,h,r] of district.flora)rows.push([x,grade(x,z),z,h,r,(x*7.3+z*3.1)%1>.35?KIND.round:KIND.rain])
+ for(const {g,a,b,width,height,y} of HEDGES){place(g,a[0],y,a[1]);const p=v.toArray();place(g,b[0],y,b[1]);hedges.push([...p,v.x,v.y,v.z,width,height])}
+ const q=n=>Math.round(n*50)/50
+ const cloud=(name,list,cols)=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(list.flatMap(r=>r.slice(0,3).map(q)),3))
+  geo.setAttribute(cols,new T.Float32BufferAttribute(list.flatMap(r=>[...r.slice(3),0,0,0,0].slice(0,4).map(q)),4))
+  if(cols==='_hedge')geo.setAttribute('_size',new T.Float32BufferAttribute(list.flatMap(r=>[r[7],0].map(q)),2))
+  const o=new T.Points(geo,new T.PointsMaterial({color:'#4e794b'}));o.name=name;root.add(o)}
+ cloud('Flora_plants',rows,'_plant');cloud('Flora_hedges',hedges,'_hedge')
+ root.traverse(o=>{if(o.isMesh&&o.material===VEG)rows.dead=(rows.dead||[]).concat(o)});for(const o of rows.dead)o.removeFromParent()
+ console.log('Plants on campus',near,'district',rows.length-near,'hedges',hedges.length)
+ // Panes: hand the recorded mask to every material whose picture contains glass.
+ root.traverse(o=>{const k=o.isMesh&&o.material,t=k&&k.map&&glassMask.get(k.map);if(t&&!k.roughnessMap){k.roughnessMap=k.metalnessMap=t;k.roughness=1;k.metalness=1}})
+}
 // Keep the original north alignment in the exported asset. Viewer applies +19 degrees.
 const final=new T.Group();final.name='UPH';final.rotation.y=-angle
 for(const c of [...root.children]) final.add(c)

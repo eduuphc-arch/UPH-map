@@ -67,7 +67,7 @@ function savePNG(){
  if(H>Math.min(8000,renderer.capabilities.maxTextureSize))return note('Select a smaller image width.')
  try{
  const c=document.createElement('canvas');c.width=W;c.height=H;let g=c.getContext('2d')
- renderer.setPixelRatio(1);renderer.setSize(W,H,false);renderer.render(scene,camera);g.drawImage(el,0,0)
+ const keep=pipe.q.samples;pipe.q.samples=0;pipe.resize(W,H,1);try{for(let i=Math.max(4,Math.min(24,pipe.q.frames));i>0;i--)pipe.frame(camera,focus,false);g.drawImage(el,0,0)}finally{pipe.q.samples=keep;pipe.trim()}
  let k=W/innerWidth;g.scale(k,k);g.font='600 12px Segoe UI, Arial';g.textBaseline='middle';g.textAlign='center'
  if(incl)for(let {x,y,w,s} of labels(true)){
   w=Math.max(w,g.measureText(s.name).width+16)
@@ -77,19 +77,20 @@ function savePNG(){
  c.toBlob(blob=>{if(!blob)return note('PNG export failed. Try a smaller size.');let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='UPH-'+targetName.replace(/[^a-z0-9]+/gi,'-')+'-'+W+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),40000);note('PNG ready · '+W+' × '+H)},'image/png')
  }catch(err){note('Try a smaller size. '+err.message)}finally{size();dirty=true}
 }
-let prev=performance.now()
+let prev=performance.now(),stirred=-1e9,wasMoving=false
 function loop(t){
- let dt=Math.min(.09,(t-prev)/1000);prev=t
+ const gap=(t-prev)/1000;let dt=Math.min(.09,gap);prev=t
  if(anim){
  const a=anim,u=clamp((t-a.t)/840,0,1),f=u*u*(3-2*u)
  cam.position.lerpVectors(a.start,a.end,f);cam.quaternion.slerpQuaternions(a.q,a.qe,f);cfg.fov=cam.fov=T.MathUtils.lerp(a.f,a.fov,f);cam.updateProjectionMatrix();if(u===1)anim=null;dirty=true
  }
  if(mode==='fly'&&keys.size){move(dt);if(targetName!=='Custom view')title('Custom view')}
  if(dirty){
- bg.visible=mode!=='plan';bg.position.copy(camera.position)
- const dist=camera.position.y;scene.fog.near=camera===ortho?1200:Math.max(420,dist*1.9);scene.fog.far=scene.fog.near+1250
- cam.near=clamp(dist*.008,.1,3);cam.updateProjectionMatrix()
- renderer.render(scene,camera);labels(cfg.labels&&!clean)
+ const dist=camera.position.y,near=Math.max(420,dist*1.9);U.uFog.value.set(near,near+1700,.00024/(1+dist/120))
+ cam.near=clamp(dist*.008,.1,3);cam.updateProjectionMatrix();camera.updateMatrixWorld()
+ if(flora&&flora.update(camera))sunNear.shadow.needsUpdate=true
+ if(wasMoving)pipe.pace(gap)
+ pipe.reset();pipe.frame(camera,focus,true);stirred=t;wasMoving=true;labels(cfg.labels&&!clean)
  if(!clean){
  let dir=camera.getWorldDirection(vec())
  $('needle').style.transform='rotate('+(mode==='plan'?0:-Math.atan2(dir.x,-dir.z)/deg-19)+'deg)'
@@ -98,23 +99,17 @@ function loop(t){
  if(cfg.mini&&!$('loc').hidden)locator()
  }
  dirty=false
- }
+ }else{wasMoving=false;if(t-stirred>110&&pipe.pending()&&(t-stirred<pipe.patience||pipe.progress()<2))pipe.frame(camera,focus,false)}
  requestAnimationFrame(loop)
 }
-// Fine grain on the painted ground near the camera, where the painting alone (0.3 to 1 m per pixel) would look soft.
-function closeUp(m){
- if(m.userData.closeUp)return;m.userData.closeUp=true
- const span=m.name.endsWith('near')?'vec2(688.,688.)':'vec2(3188.,2680.)'
- m.customProgramCacheKey=()=>'closeUp '+span
- m.onBeforeCompile=s=>{
- s.fragmentShader=s.fragmentShader.replace('void main() {',`float gh(vec2 p){p=mod(p,512.);vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y)-.5;}
-void main() {`).replace('#include <map_fragment>',`#include <map_fragment>
-{vec2 w=vMapUv*${span};float px=sqrt(length(dFdx(w))*length(dFdy(w)));
-float green=smoothstep(.0,.06,diffuseColor.g-max(diffuseColor.r,diffuseColor.b));
-float k=gn(w*1.7)*.16*(1.-smoothstep(.15,.5,px))+gn(w*vec2(9.,6.))*(.18+.26*green)*(1.-smoothstep(.04,.16,px))+gn(w*vec2(38.,24.))*(.22+.46*green)*(1.-smoothstep(.012,.05,px));
-diffuseColor.rgb*=1.+k;diffuseColor.rg+=green*vec2(.03,.015)*gn(w*3.1)*(1.-smoothstep(.08,.3,px));}`)
- }
+let flora=null
+// Every surface goes through render.js: daylight, indirect light, detail and weathering.
+const dressed=new Set()
+function dress(m){
+ if(dressed.has(m))return;dressed.add(m)
+ if(m.name.startsWith('District_ground'))patch(m,{GROUND_PAINT:m.name.endsWith('near')?'vec2(688.,688.)':'vec2(3188.,2680.)'})
+ else if(/^(water|District_water|District_pool)$/.test(m.name)){m.transparent=false;m.opacity=1;m.roughness=.9;m.metalness=0;patch(m,{WATER:1,WAVE:m.name==='District_water'?'.6':'.10'})}
+ else patch(m,/sign|logo|text|label|eagle|decal|arrow/i.test(m.name)?{SIGN:1}:{})
 }
 async function load(){
  // Standalone page: the model is embedded. Web build: it sits beside the page in model.txt (see build.cjs).
@@ -128,20 +123,24 @@ async function load(){
  model.traverse(n=>{
  if(n.isMesh){
  if(n.material.map)n.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
- if(n.material.name.startsWith('District_ground'))closeUp(n.material)
- n.castShadow=n.parent.name!=='Site_works'&&!n.name.startsWith('District_ground')&&!n.material.transparent&&!/^(road|pitch|paving|herring|asphalt|ground|track|grass|pavers)$/.test(n.material.name);n.receiveShadow=true
+ if(!n.material.isMeshStandardMaterial)throw Error('Unexpected material '+n.material.name)
+ const w=/^(water|District_water|District_pool)$/.test(n.material.name);dress(n.material)
+ n.castShadow=n.parent.name!=='Site_works'&&!n.name.startsWith('District_ground')&&!n.material.transparent&&!/^(road|pitch|paving|herring|asphalt|ground|track|grass|pavers)$/.test(n.material.name);n.receiveShadow=true;if(w)n.castShadow=false
  }
  if(/^tree_|^Planting$/.test(n.name))layers.trees.push(n)
  if(/^(bldg_(w(?!66105403)|menara|benton|masjid)|Context_planting)/.test(n.name)&&n.parent?.name==='OSM_base'||/^(Context_planting|bldg_w87804788[12]_crown)$/.test(n.name))layers.context.push(n)
  if(n.name==='Vehicles')layers.vehicles.push(n)
  if(n.name.startsWith('District_buildings'))layers.context.push(n)
- if(n.name.startsWith('District_trees'))layers.trees.push(n)
  })
+ flora=plantFlora({renderer,scene,model,smooth:pipe.ok});layers.trees.push(flora.group)
+ pipe.setSolids([model,...flora.solids])
+ model.traverse(n=>{if(n.isMesh&&/^(water|District_water|District_pool)$/.test(n.material.name)){const b=new T.Box3().setFromObject(n);pipe.addWater(n,(b.min.y+b.max.y)/2)}})
  const site=model.getObjectByName('UPH')
  reviewNodes=site.children.filter(n=>!['Site_works','OSM_base','Site_steps','Roadside_detail','Diponegoro_overpass','District'].includes(n.name)&&!layers.context.includes(n)&&!layers.vehicles.includes(n)&&!layers.trees.includes(n))
  for(const n of model.getObjectByName('OSM_base').children)if(!/^(area_|field_|pool_deck|garden_lawn|ground)/.test(n.name)&&!layers.context.includes(n)&&!layers.trees.includes(n))reviewNodes.push(n)
  paddockArms=['Paddock_arm_south','Paddock_arm_north'].map(n=>model.getObjectByName(n))
  booms=['in_A','in_B','out_A','out_B'].map(n=>'Gate2_boom_'+n).map(n=>model.getObjectByName(n))
+ try{const v=localStorage.getItem('uph-quality');if(pipe.levels[v])pipe.level(v);else if(matchMedia('(pointer:coarse)').matches)pipe.level('fast',true)}catch{}
  planArt();apply();go(places[0],false);ready=true;loop(performance.now());$('loading').remove()
 }
 load().catch(e=>{$('progress').textContent='Unable to load the model. '+e.message;console.error(e)})

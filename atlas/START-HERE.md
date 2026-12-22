@@ -4,6 +4,19 @@ Lippo Karawaci · 17 December 2026
 
 Open **UPH-Campus-V5.html** in desktop Chrome or Edge. The entire model is embedded for offline use. Click the current view name at the bottom to search 71 camera presets. The numbers printed on **UPH-V5-Review.jpg** match the list. The **Views** folder contains individual 1920 × 1080 exports.
 
+## Daylight, plants and water (22 December 2026)
+
+The viewer draws the scene in `render.js` and grows the plants in `flora.js`. The GLB holds no trees or hedges, only their positions and sizes (`Flora_plants`, `Flora_hedges`), so other glTF editors show points there.
+
+- **Trees:** four shapes grown by repeated branching (two wide rain trees, two rounder crowns) with alpha-masked leaf sprays, plus a palm and a shrub. Trees within about 78 m are full geometry. Farther ones are pictures of the same trees, taken at start-up. Species are illustrative.
+- **Shadows:** two shadow maps, one for the district and one that follows the view. Edges are sharp near the object and soften with distance.
+- **Indirect light:** a grid of 5 m cells over the campus stores how much sky each spot sees. Sunlit ground adds a coloured bounce, and a screen pass adds contact shading. This is an approximation, not a lighting study.
+- **Light shafts:** sunlight scattered in thin haze, in perspective views only.
+- **Water:** the nearest visible water surface mirrors the scene. Other water in the same view mirrors the sky.
+- **Surfaces:** fine grain, stains, rain streaks, grass tufts near the camera, and window panes that differ from each other. These are decorative and do not record real wear.
+- **Picture quality:** in **Light & camera**. Automatic starts high (fast on touch devices) and steps down if movement is slow. The picture sharpens while the camera rests.
+- **Bazaar:** two trees, on the garden side, as marked by the site owner.
+
 ## The district around the campus (22 December 2026)
 
 The ground beyond the campus is now drawn out to about 1.3–1.8 km: Supermall Karawaci, Benton Junction, the Imperial Klub Golf course and its lakes, Amartapura, Fairview and Hillcrest, Siloam Hospital, Situ Kelapa Dua, the Jakarta–Merak toll road and the housing clusters. Views 57–70 cover it (71 is the Gate 2 sign), and **Layers → Surrounding buildings** hides the buildings.

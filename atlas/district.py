@@ -294,18 +294,11 @@ for i, ((x, z), g) in enumerate(zip(p.tolist(), gap.tolist())):          # rando
 P, depth = p[pick], depth[pick]
 ok = ~S.intersects(bad, S.points(P)) & S.contains(AREA, S.points(P)); P, depth = P[ok], depth[ok]
 tall = np.where(depth > 15, 13+8*rng.random(len(P)), np.where(depth > 5, 9+7*rng.random(len(P)), 5.5+4.5*rng.random(len(P))))
-crowns = [[], [], [], []]; trunks = []                 # one row per instance: x, y, z, width, height, depth, turn
+flora = []                                              # one row per tree: x, z, height, crown radius
 for (x, z), h, dp in zip(P, tall, depth):
-    near = math.hypot(x, z+60) < 560; a = rng.random()*6.28
-    for k in range(2 if near else 1):
-        w = h*(.29+.09*rng.random())*(.88 if near else 1.04)*(1.2 if dp > 15 else 1); o = h*.13 if near else 0
-        crowns[rng.integers(4)].append((x+o*math.cos(a+k*3.1), h*(.68+.06*k), z+o*math.sin(a+k*3.1), w, h*(.25+.07*rng.random()), w*(.85+.3*rng.random()), rng.random()*6.28))
-    if near or dp < 6: trunks.append((x, 0, z, h*.022, h*.55, h*.022, a))
-def instances(name, mat, rows):
-    v = np.asarray(rows, '<f4').round(2); meshes.append(dict(name=name, mat=mat, inst=[len(buf), v.size])); buf.extend(v.tobytes())
-for k, c in enumerate(crowns): instances(f'District_trees_{k+1}', f'leaf{k+1}', c)
-instances('District_trees_trunks', 'trunk', trunks)
-print('trees', len(P), 'triangles', sum(m['i'][1] for m in meshes if 'i' in m)//3+sum(map(len, crowns))*20+len(trunks)*6, 'MB', round(len(buf)/1e6, 1))
+    flora.append((x, z, h, h*(.40+.12*rng.random())*(1.15 if dp > 15 else 1)))
+v = np.asarray(flora, '<f4').round(2); meshes.append(dict(name='District_trees', flora=[len(buf), v.size])); buf.extend(v.tobytes())
+print('trees', len(P), 'triangles', sum(m['i'][1] for m in meshes if 'i' in m)//3, 'MB', round(len(buf)/1e6, 1))
 open('district.bin', 'wb').write(buf); json.dump(meshes, open('district.json', 'w'))
 for e in data:                                         # label anchors for app.js
     if e['t'].get('name') in ('Supermall Karawaci', 'Imperial Klub Golf', 'Siloam Hospital Lippo Village', 'Benton Junction', 'Masjid Lippo Karawaci', 'RS Qadr Islamic Village', 'Universitas Guna Dharma', 'SMA Islamic Village'):

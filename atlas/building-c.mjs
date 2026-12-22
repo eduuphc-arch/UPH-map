@@ -1,5 +1,5 @@
 // C. The north return faces Paddock. The two entrance roofs meet at the glazed SW corner.
-export function addBuildingC({T,group,box,bar,part,beam,round,oval,white,light,steel,iron,stone,polished,lampWhite,planter,textureBox,quartz,slate,ivory,mortar,raisedLetters,canvasTex,emblem,placard,foliage,garden,grade,vehicle,skyPane,walnut,brickSurface}) {
+export function addBuildingC({T,palm,group,box,bar,part,beam,round,oval,white,light,steel,iron,stone,polished,lampWhite,planter,textureBox,quartz,slate,ivory,mortar,raisedLetters,canvasTex,emblem,placard,foliage,garden,grade,vehicle,skyPane,walnut,brickSurface}) {
  const C=group('bldg_c'),tower=group('C_Paddock_return',C),lobby=group('C_arcade',C)
  const alum='#bdc8c6',cool='#dfe4e0',charcoal='#2e3e41',dark='#172627',brass='#ddba5b'
  const brick=brickSurface('C red facing brick',[142,85,67],'#c5a091')
@@ -176,12 +176,7 @@ export function addBuildingC({T,group,box,bar,part,beam,round,oval,white,light,s
  for(let i=0;i<3;i++)textureBox(lobby,quartz,-165.003+i*.303,.111+i*.102,-157.797,.305,.245,11.825,3.08)
  // Slim palms at the glazed returns and the lobby stairs.
  for(let [x,z,h] of [[-162.27,-162.108,4.493],[-165.514,-152.65,4.405],[-150.1,-165.27,3.65],[-165.526,-137.78,4.88]]){
-  planter(lobby,x,z,.228,.537);round(lobby,'#786748',x,h*.5+.45,z,.093,h-.67,9,.066)
-  for(let i=0;i<11;i++){
-   let a=i*2.399,b=i%4*.19
-   let leaf=new T.SphereGeometry(1,7,4).scale(.286,.076,1.083).rotateX(.054+b).rotateY(a)
-   part(lobby,leaf,i%2?'#4c753e':'#587f43',x+.864*Math.sin(a),h+.05-b*.799,z+.864*Math.cos(a))
-  }
+  planter(lobby,x,z,.228,.537);palm(lobby,x,.5,z,h)
  }
  vehicle(-169.277,-146.88,Math.PI)
  // West walkway rises gently to the level entrance landing.

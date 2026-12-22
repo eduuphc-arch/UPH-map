@@ -4,7 +4,7 @@
 export const ENTRY={x:-164.6,z:48.2}, EXIT={x:-145.6,z:60}, LANE=2.15
 // Ends of the angled corner that carries the UPH direction sign.
 export const SIGN_CORNER=[[-166.07,28.9],[-159.6,35.365]]
-export function addGate2({T,grade,group,part,box,bar,beam,round,oval,placard,pillar,fence,tree,foliage,planter,garden,vehicle,canvasTex,uphMark,fill,led,lampWhite,brickSurface,mortar,white,light,steel,iron,stone,gray,cream,detailing}){
+export function addGate2({T,grade,group,part,box,bar,beam,round,oval,placard,pillar,fence,tree,foliage,planter,garden,vehicle,palm,canvasTex,uphMark,fill,led,lampWhite,brickSurface,mortar,white,light,steel,iron,stone,gray,cream,detailing}){
  const ink='#1f2426',ink2='#2b3134',band='#a9aeb1',yellow='#eab53b',red=new T.MeshStandardMaterial({color:'#e2382c',emissive:'#ff2a1c'})
  red.name='Gate 2 closed lane'
  const at=(name,x,z)=>{const g=group(name);g.position.y=grade(x,z);return g}
@@ -199,10 +199,6 @@ export function addGate2({T,grade,group,part,box,bar,beam,round,oval,placard,pil
  for(let [w,y,h] of [[2.35,2.66,.24],[2.75,2.88,.2],[2.3,3.05,.16]])box(b,cream,bx,y,bz,w,h,w-.2)
  // ---- parking along B's south wing, palms against the facade
  for(let i=0;i<11;i++){const x=-136.4+i*2.62;box(detailing,'#e9e4d2',x,.146,38.4,.09,.02,4.7);if(i<10&&![3,8].includes(i))vehicle(x+1.31,38.3,Math.PI)}
- for(let x of [-133,-127,-121,-115,-110]){
-  round(garden,'#8b8172',x,4.1,34.4,.17,8.2,9,.12);round(garden,'#7f9a55',x,8.6,34.4,.16,1.1,8)
-  for(let k=0;k<9;k++){const a=k*.698+x;for(let q=0;q<3;q++){const r0=q*.82,h=t=>9.1+.75*t-.42*t*t;const A=[x+Math.sin(a)*r0,h(r0),34.4+Math.cos(a)*r0],E=[x+Math.sin(a)*(r0+.82),h(r0+.82),34.4+Math.cos(a)*(r0+.82)]
-   const len=Math.hypot(.82,E[1]-A[1]);part(garden,new T.BoxGeometry(.5-q*.13,.05,len+.05).rotateX(-Math.atan2(E[1]-A[1],.82)),['#4f7a37','#5d8a41'][k%2],(A[0]+E[0])/2,(A[1]+E[1])/2,(A[2]+E[2])/2,a)}}
- }
+ for(let x of [-133,-127,-121,-115,-110])palm(garden,x,0,34.4,9.4)
  for(let i=0;i<9;i++)if(i!==4)vehicle(-128+i*2.75,67.6,i%2?0:Math.PI)
 }

@@ -2,7 +2,8 @@ import {grade} from './profile.mjs'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
+import {createRenderer,patch,U} from './render.js'
+import {plantFlora} from './flora.js'
 const $=s=>document.getElementById(s),el=$('map'),V=T.Vector3,vec=(...x)=>new V(...x),deg=Math.PI/180,clamp=T.MathUtils.clamp
 const shapes={
 fly:'M21 3 3 11l8 2 2 8z M11 13 21 3',orbit:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M6 7C2 5 1 8 4 12c4 6 14 10 17 7s-3-10-8-13L9 4',
@@ -22,18 +23,14 @@ $('actions').innerHTML=button('layers','layers','Layers','Layers')+button('lens'
 $('rail').innerHTML='<button id="direction" title="Face north">N<svg id="needle" viewBox="0 0 32 32" width="30" height="30"><path fill="#9aafad" d="M16 30 9 16l7-4 7 4z"/><path fill="#00675c" d="M16 2 9 20l7-4 7 4z"/></svg></button>'+hr+button('in','plus','','Move closer')+button('out','minus','','Move back')+hr+button('reset','reset','','Campus overview · R')+button('hide','hide','','Hide interface · H to restore')
 $('dock').innerHTML='<button id="places">'+ico('pin')+'<span id="location">Campus overview</span>'+ico('up',15)+'</button>'+div+button('bookmark','save','','Save this view · B')+button('focus','focus','','Focus on selection · F')
 $('data').innerHTML='<div>'+ico('alt',16)+'<span id="height"></span></div>'+div+'<div>'+ico('speed',16)+'<span id="speed"></span></div>'
-const renderer=new T.WebGLRenderer({canvas:el,antialias:true,powerPreference:'high-performance',alpha:false})
-renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=1.02;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
+const renderer=new T.WebGLRenderer({canvas:el,antialias:false,powerPreference:'high-performance',alpha:false})
+renderer.toneMapping=T.NoToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.BasicShadowMap;renderer.shadowMap.autoUpdate=false
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(37,1,.2,4000),ortho=new T.OrthographicCamera(-1,1,1,-1,.5,3000)
 cam.rotation.order='YXZ'
-const sun=new T.DirectionalLight(0xfff1d9,2.05),sky=new T.HemisphereLight(0xf6fdff,0xc4c2ab,1.33)
-sun.castShadow=true;sun.target.position.set(0,0,-69);scene.add(sun,sun.target,sky)
-Object.assign(sun.shadow.camera,{left:-310,right:310,top:285,bottom:-285,near:10,far:1120});sun.shadow.camera.updateProjectionMatrix()
-sun.shadow.mapSize.setScalar(Math.min(4096,renderer.capabilities.maxTextureSize));sun.shadow.bias=-.000075;sun.shadow.normalBias=.12
-const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.23;pm.dispose()
-const bg=new T.Mesh(new T.SphereGeometry(2000,32,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 n;void main(){n=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 n; void main(){gl_FragColor=vec4(mix(vec3(.799,.871,.863),vec3(.18,.51,.80),smoothstep(.0,.79,normalize(n).y)),1.);\n#include <colorspace_fragment>\n}'}))
-scene.add(bg);scene.background=new T.Color('#e7f0ef');scene.fog=new T.Fog('#e7f0ef',460,1090)
-const floor=new T.Mesh(new T.PlaneGeometry(9000,9000),new T.MeshStandardMaterial({color:'#b3bf94'}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.9;floor.receiveShadow=true;scene.add(floor)
+const sun=new T.DirectionalLight(),sunNear=new T.DirectionalLight()
+for(const l of [sun,sunNear]){l.castShadow=true;l.shadow.autoUpdate=false;scene.add(l,l.target)}
+const pipe=createRenderer({renderer,scene,sun,sunNear}),bg=pipe.sky;scene.add(bg)
+const floor=new T.Mesh(new T.PlaneGeometry(9000,9000),patch(new T.MeshStandardMaterial({color:'#8f9b6c'})));floor.rotation.x=-Math.PI/2;floor.position.y=-1.9;floor.receiveShadow=true;scene.add(floor)
 let camera=cam,model,controls,mode='fly',moving=false,dirty=true,focus=vec(0,5,-74),selected=null,anim=null,opened='',clean=false,hintTimer,views=[],targetName='Campus overview',ready=false
 let cfg={groundOnly:false,openGate:false,openPaddock:true,labels:true,trees:true,context:true,vehicles:true,shadows:true,compare:false,mini:true,fov:37,speed:18,az:135,el:52}
 const layers={trees:[],context:[],vehicles:[]},keys=new Set()
@@ -47,7 +44,7 @@ let places=[
  ['Court walkway',[-90.6,1.91,-115],[-89.5,2.23,-139],70],
  ['UPH College',[-92.31,1.92,-138.85],[-87.13,2.09,-146.34],70],
  ['Building D',[-31.5,9.2,-94.75],[13,14.8,-94.4],56],
- ['Flag garden',[-23,11,-76],[1,3,-66],59],
+ ['Flag garden',[-14.6,7.6,-81.8],[3,2,-64],64],
  ['Paddock',[-134,2.45,-186],[-78,2.6,-186],68],
  ['Annex & F',[84,52,-75],[28,20,-162],58],
  ['Pool deck',[37,7.8,-135],[3,2.2,-142],61],
@@ -124,12 +121,13 @@ let spots=markers.map(([name,x,y,z,type=0,far=0],i)=>{
 })
 function note(m){clearTimeout(hintTimer);$('toast').textContent=m;$('toast').hidden=false;hintTimer=setTimeout(()=>$('toast').hidden=true,2800)}
 function title(s){targetName=s;$('location').textContent=s}
-function size(){const a=innerWidth/innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight,false);cam.aspect=a;ortho.left=-160*a;ortho.right=160*a;ortho.top=160;ortho.bottom=-160;cam.updateProjectionMatrix();ortho.updateProjectionMatrix();dirty=true}
+function size(){const a=innerWidth/innerHeight;pipe.resize(innerWidth,innerHeight);cam.aspect=a;ortho.left=-160*a;ortho.right=160*a;ortho.top=160;ortho.bottom=-160;cam.updateProjectionMatrix();ortho.updateProjectionMatrix();dirty=true}
 window.addEventListener('resize',size);size()
+let sunAt=''
 function light(){
- let a=cfg.az*deg,b=cfg.el*deg;sun.position.set(590*Math.sin(a)*Math.cos(b),590*Math.sin(b),-69-590*Math.cos(a)*Math.cos(b))
- sun.intensity=1.05+Math.sin(b)*1.13;sun.color.set(cfg.el<29?0xffd6a0:0xffefd6)
- sun.castShadow=cfg.shadows;renderer.shadowMap.needsUpdate=true;dirty=true
+ const k=cfg.az+' '+cfg.el;U.uShadowOn.value=cfg.shadows?1:0;pipe.shadowsDirty();pipe.flat(cfg.groundOnly)
+ if(k!==sunAt){sunAt=k;pipe.sun(cfg.az,cfg.el)}
+ dirty=true
 }
 let reviewNodes=[],booms=[],paddockArms=[]
 function apply(){
