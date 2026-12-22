@@ -2,6 +2,8 @@
 // Two separate two-lane portals: entry (forward, by Matahari) and exit (set back, on the southern drive).
 // Shared by the plan (paving.py) through the same constants. Distances are estimated from the video.
 export const ENTRY={x:-164.6,z:48.2}, EXIT={x:-145.6,z:60}, LANE=2.15
+// Ends of the angled corner that carries the UPH direction sign.
+export const SIGN_CORNER=[[-166.07,28.9],[-159.6,35.365]]
 export function addGate2({T,grade,group,part,box,bar,beam,round,oval,placard,pillar,fence,tree,foliage,planter,garden,vehicle,canvasTex,uphMark,fill,led,lampWhite,brickSurface,mortar,white,light,steel,iron,stone,gray,cream,detailing}){
  const ink='#1f2426',ink2='#2b3134',band='#a9aeb1',yellow='#eab53b',red=new T.MeshStandardMaterial({color:'#e2382c',emissive:'#ff2a1c'})
  red.name='Gate 2 closed lane'
@@ -17,14 +19,21 @@ export function addGate2({T,grade,group,part,box,bar,beam,round,oval,placard,pil
   if(open){beam(g,led,[f,y+.3,z],[f,y-.3,z],.05);for(let j of [-1,1])beam(g,led,[f,y-.3,z],[f,y-.04,z+.25*j],.05)}
   else for(let j of [-1,1])beam(g,red,[f,y+.27,z+.27*j],[f,y-.27,z-.27*j],.05)
  }
+ // The official UPH artwork in one colour, as on the real signs: navy and gold become white, the red ring stays clear.
+ const logo=(()=>{const W=1280,H=410,c=canvasTex('UPH one-colour logo',W,H,(x,w,h)=>{
+  x.drawImage(uphMark,0,150,W,H,0,0,W,H);const d=x.getImageData(0,0,W,H),p=d.data
+  for(let i=0;i<p.length;i+=4){const n=i/4,X=n%W,Y=n/W|0,a=p[i+3]/255,R=p[i],G=p[i+1],B=p[i+2],r=Math.hypot(X-198,Y-206),cl=(v)=>Math.max(0,Math.min(1,v))
+   const red=cl((R-Math.max(G,B)-60)/70),gold=cl((R-B-40)/60)*cl((G-90)/50);let v=X<400?a*(1-red*(1-gold)):a
+   if(X<400&&r>150&&r<183&&a<.9)v=Math.max(v,1-a)   // ring lettering is cut out of the artwork
+   p[i]=243;p[i+1]=242;p[i+2]=239;p[i+3]=v*255}
+  x.putImageData(d,0,0)})
+  return c.image})()
+ const seal=(c,x,y,s)=>c.drawImage(logo,2,8,392,394,x,y,s,s*394/392),letters=(c,x,y,h)=>c.drawImage(logo,418,12,860,326,x,y,h*860/326,h)
  // ---- the two black portals
  const sign=canvasTex('Gate 2 fascia',2048,150,(c,w,h)=>{
   fill(c,'#1f2426',0,0,w,h);fill(c,'#a9aeb1',560,h*.36,1130,h*.27)
   c.fillStyle='#f3f4f2';c.font='bold '+h*.72+'px Arial';c.textBaseline='middle';c.textAlign='left'
-  c.beginPath();c.arc(120,h/2,h*.36,0,7);c.lineWidth=7;c.strokeStyle='#f3f4f2';c.stroke()
-  // a small eagle: two raised wings over a body
-  c.beginPath();c.moveTo(120,h*.76);c.quadraticCurveTo(80,h*.6,84,h*.24);c.quadraticCurveTo(100,h*.46,120,h*.44);c.quadraticCurveTo(140,h*.46,156,h*.24);c.quadraticCurveTo(160,h*.6,120,h*.76);c.fill()
-  c.fillText('UPH',200,h*.54);c.textAlign='right';c.font='bold '+h*.6+'px Arial';c.fillText('Gate 2',w-46,h*.54)
+  seal(c,34,h*.08,h*.84);letters(c,34+h*.96,h*.2,h*.6);c.textAlign='right';c.font='bold '+h*.6+'px Arial';c.fillText('Gate 2',w-46,h*.54)
  })
  sign.wrapS=sign.wrapT=T.ClampToEdgeWrapping
  const signMat=new T.MeshStandardMaterial({map:sign,roughness:.6});signMat.name='Gate_2_fascia'
@@ -99,20 +108,23 @@ export function addGate2({T,grade,group,part,box,bar,beam,round,oval,placard,pil
  for(let z of [34.1,29,23.9,18.8,13.7])if(z<34)pillar(wall,-171.4,z,2.75,.6)
  for(let z of [34.1,29,23.9,18.8]){bar(wall,'#eee4c8',[-171.4,z],[-171.4,z-5.1],.34,.7,.42);fence(wall,-171.4,z,-171.4,z-5.1,2.45)}
  planter(wall,-167.6,41.4,.2,.42);planter(wall,-163.6,42.6,.2,.42)
- // The UPH panel inside the fence, reading "Main Campus" left and "Parking" right, faces the lane corner.
- const panelTex=canvasTex('UPH campus directions',1280,560,(c,w,h)=>{
-  fill(c,'#302f3e',0,0,w,h);c.strokeStyle='#f1f0ee';c.lineWidth=8;c.beginPath();c.arc(210,200,126,0,7);c.stroke()
-  c.fillStyle='#f1f0ee';c.beginPath();c.moveTo(210,300);c.quadraticCurveTo(110,240,120,110);c.quadraticCurveTo(160,200,210,190);c.quadraticCurveTo(260,200,300,110);c.quadraticCurveTo(310,240,210,300);c.fill()
-  c.textAlign='left';c.textBaseline='alphabetic';c.font='bold 230px Arial';c.fillText('UPH',370,282,490)
-  c.font='52px Arial';['Universitas','Pelita','Harapan'].forEach((t,i)=>c.fillText(t,890,150+i*66))
-  c.fillRect(60,398,1160,4);c.font='46px Arial';c.fillText('←  Main Campus',70,480);c.textAlign='right';c.fillText('Parking  →',1210,480)
+ // The UPH panel (video 5:50-5:54): set into the cream wall across the corner, on a brick base, facing people who walk in.
+ // A = end of the lane-side hedge, B = start of the street-side hedge (model.mjs keeps the same points).
+ const panelTex=canvasTex('UPH campus directions',1600,760,(c,w,h)=>{
+  fill(c,'#302f3e',0,0,w,h);seal(c,96,72,350);letters(c,494,150,214)
+  c.fillStyle='#f1f0ee';c.textAlign='left';c.textBaseline='alphabetic';c.font='64px Arial';['Universitas','Pelita','Harapan'].forEach((t,i)=>c.fillText(t,1094,194+i*82))
+  c.fillRect(100,552,1400,4);c.font='54px Arial';c.fillText('←  Main Campus',100,654);c.textAlign='right';c.fillText('Parking  →',1500,642)
  })
  panelTex.wrapS=panelTex.wrapT=T.ClampToEdgeWrapping
  const panelMat=new T.MeshStandardMaterial({map:panelTex,roughness:.6});panelMat.name='UPH_directions'
- const pa=-Math.PI/4,pc=[-165.9,36.1],n=[Math.sin(pa),Math.cos(pa)]
- mortar(wall,pc[0],.5,pc[1],3.9,.72,.4)
- const board=new T.BoxGeometry(3.4,1.5,.2);part(wall,board,'#302f3e',pc[0],1.6,pc[1],pa)
- part(wall,new T.PlaneGeometry(3.4,1.49),panelMat,pc[0]+n[0]*.112,1.6,pc[1]+n[1]*.112,pa)
+ {const [A,B]=SIGN_CORNER,L=Math.hypot(B[0]-A[0],B[1]-A[1]),d=[(B[0]-A[0])/L,(B[1]-A[1])/L],n=[-d[1],d[0]],m=[(A[0]+B[0])/2,(A[1]+B[1])/2],pa=Math.atan2(n[0],n[1]),r=-Math.atan2(d[1],d[0]),P=(s,o)=>[m[0]+d[0]*s+n[0]*o,m[1]+d[1]*s+n[1]*o]
+  for(const s of [-1,1]){const a=P(s*2.2,0),b=P(s*L/2,0);bar(wall,'#eee4c8',a,b,.34,.95,.5);bar(wall,'#f6eed6',a,b,.42,.07,.99)
+   const p=P(s*2.45,-.75),q=P(s*(L/2+.1),-.75);bar(garden,'#57773a',p,q,.95,1.2,.75)}
+  // brick courses wrap the base, so its texture runs along the wall
+  const base=new T.BoxGeometry(4.4,.98,.46),uv=base.attributes.uv,at=base.attributes.position,no=base.attributes.normal
+  for(let i=0;i<uv.count;i++)uv.setXY(i,(Math.abs(no.getX(i))>.5?at.getZ(i):at.getX(i))/1.88,(Math.abs(no.getY(i))>.5?at.getZ(i):at.getY(i))/1.53)
+  part(wall,base,brickSurface('Campus sign brick',[140,62,44],'#d2b9a2'),...[P(0,.02)].map(([x,z])=>[x,.51,z])[0],r)
+  const [x,z]=P(0,.02),[u,v]=P(0,.152);part(wall,new T.BoxGeometry(3.86,1.84,.26),'#302f3e',x,1.92,z,r);part(wall,new T.PlaneGeometry(3.86,1.834),panelMat,u,1.92,v,pa)}
  // ---- curved shelter over the Matahari lane
  const lane=at('Matahari_lane_shelter',-176,28),tan=new T.MeshStandardMaterial({color:'#b3a288',roughness:.5,transparent:true,opacity:.86,side:T.DoubleSide});tan.name='Tan polycarbonate'
  const x0=-181.1,x1=-171.95,zs=[22.6,26.4,30.2,33.6],py=u=>3.75+1.2*Math.sin(Math.PI*u)

@@ -96,11 +96,19 @@ let places=[
  ['North-up plan',[0,600,-70],[0,0,-70],37,'plan'],
  ['Lippo Karawaci district',[-420,620,980],[-150,0,-120],46],
  ['Imperial Klub Golf and lakes',[-250,150,120],[-800,0,560],50],
- ['Supermall Karawaci',[-180,120,-330],[-560,10,-130],50],
+ ['Supermall Karawaci',[-690,88,120],[-575,6,-75],54],
+ ['Supermall north entrance',[-560,38,-290],[-558,12,-150],58],
+ ['Supermall east lobby',[-316,3.2,-104],[-356,8.4,-122],64],
+ ['MaxxBox Lippo Village',[-528,12,6],[-562,8,56],66],
+ ['Ace Padel Club',[-672,19,68],[-648,1,122],56],
+ ['Ace Padel courts',[-651.5,2.9,120],[-648,1.2,150],78],
+ ['Rally Point Courts',[-478,9,70],[-500,5,112],56],
+ ['Rally Point courts inside',[-503.8,5.2,97.6],[-498.5,1.5,130],72],
  ['Toll road and woods',[330,90,-330],[-120,0,-520],55],
  ['Situ Kelapa Dua',[250,120,180],[650,0,560],52],
  ['Dirt road and vegetable plots',[330,70,190],[215,0,10],55],
- ['District plan',[-120,600,-40],[-120,0,-40],37,'plan',.16]
+ ['District plan',[-120,600,-40],[-120,0,-40],37,'plan',.16],
+ ['Gate 2 sign',[-168.4,1.9,38.6],[-162.8,1.8,32.3],56]
 ]
 for(let v of places)if(v[1][1]<8){
  let d=grade(v[1][0],v[1][2]);v[1][1]+=d;v[2][1]+=d
@@ -108,7 +116,7 @@ for(let v of places)if(v[1][1]<8){
 let markers=[
  ['D',26,33,-94],['F',71,54,-165],['E',-54,23,-171],['C',-149,31,-152],['B',-121,23,-23],['A',-207,67,-55],['G · Dormitory',206,35,-136],['MYC',-110,20,-132],['Annex',9,32,-165],['Paddock',-94,11,-192],['Hope',-152,16,-62],['Gym',-10,14,-128],['Basketball',-57,14,-131],['Pool',21,1,-139,1],['Soccer field',124,1,-46,1],['Grandstand',176,13,-49],['Futsal',210,12,-72],['Flag garden',-4,2,-69,1],['Bazaar',-42,1,-20,1],['Parking D',20,1,-26,1],['Gate 1',-231,7,-90,1],['Gate 2',-165,6.2,48.2,1],['Menara Matahari',-206,115,0,2],['Dynaplast',-211,68,-123,2],['Golf Karawaci',-229,87,124,2],['UPH College',-87,3.5,-145,1],['Eagle',-70,4.5,-86.97,1],['Lobby',-89.6,3.61,-162.6,1],['Food Junction',-97,3.3,-127,1],
  // Landmarks beyond the campus. The last value is the viewing distance used when a label is clicked.
- ['Supermall Karawaci',-552,26,-134,2,330],['Benton Junction',-319,17,-63,2,150],['Menara CIMB Niaga',-312,86,-180,2,230],['Imperial Klub Golf',-757,5,694,2,420],['Amartapura',-15,170,411,2,420],['Fairview & Hillcrest',-1144,170,-39,2,420],['Siloam Hospital',-1535,34,12,2,300],['Jakarta–Merak toll road',-172,9,-501,2,260],['Situ Kelapa Dua',679,4,544,2,380],['Universitas Gunadarma',559,38,73,2,220]]
+ ['Supermall Karawaci',-568,38,-120,2,330],['U Residence',-379,162,-88,2,330],['MaxxBox Lippo Village',-566,25,112,2,190],['Ace Padel Club',-651,15,138,2,110],['Rally Point Courts',-499,16,124,2,100],['Benton Junction',-319,17,-63,2,150],['Menara CIMB Niaga',-312,86,-180,2,230],['Imperial Klub Golf',-757,5,694,2,420],['Amartapura',-15,170,411,2,420],['Fairview & Hillcrest',-1144,170,-39,2,420],['Siloam Hospital',-1535,34,12,2,300],['Jakarta–Merak toll road',-172,9,-501,2,260],['Situ Kelapa Dua',679,4,544,2,380],['Universitas Gunadarma',559,38,73,2,220]]
 let spots=markers.map(([name,x,y,z,type=0,far=0],i)=>{
  let b=document.createElement('button');b.className='pin '+(type===1?'area':!type?'main':'');b.textContent=name;b.title='Focus on '+name;b.hidden=true
  let item={name,pos:vec(x,y,z),type,far,b,w:Math.max(28,name.length*7.4+15)}

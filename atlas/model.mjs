@@ -1,6 +1,7 @@
 import {poolGalleries} from './annex-pool.mjs'
 import {addPaddock} from './paddock.mjs'
-import {addGate2,ENTRY,EXIT} from './gate2.mjs'
+import {addGate2,ENTRY,EXIT,SIGN_CORNER} from './gate2.mjs'
+import {addMalls} from './malls.mjs'
 import {addBuildingC} from './building-c.mjs'
 import {makeGround} from './ground.mjs'
 import {addDistrict} from './district.mjs'
@@ -1315,7 +1316,7 @@ for(let x of [-240,-236,-232,-228,-224,-220])box(gate,white,x,3.14,-74.31,.39,6.
 for(let x of [-124,-119,-114,-109,-104,-99,-94.5])box(food,white,x,4.389,-106.397,.179,.221,1.3)
 // The B-side road continues from the south junction towards Hope and the garden.
 const south=group('B_and_Gate_2_approach'), terracotta=brickSurface('Red promenade',[181,109,87],'#92857b')
-hedge([-166.07,6.19],[-166.07,34.92]);hedge([-163.6,35.365],[-152.4,35.365])
+hedge([-166.07,6.19],SIGN_CORNER[0]);hedge(SIGN_CORNER[1],[-152.4,35.365])
 for(let j=0;j<11;j++){
  let z=-38.55+j*5.1
  pillar(south,-181.272,z,2.64,.58)
@@ -1515,6 +1516,7 @@ for(let [x,z] of [[97,-242.8],[68,-224.5],[49,-222],[30,-222.5]]){
 addGate2({T,grade,group,part,box,bar,beam,round,oval,placard,pillar,fence,tree,foliage,planter,garden,vehicle,canvasTex,uphMark,fill,led,lampWhite,brickSurface,mortar,white,light,steel,iron,stone,gray,cream,detailing})
 addPaddock({T,grade,group,box,part,bar,beam,round,oval,white,light,steel,iron,stone,glass,polished,lampWhite,tree,foliage,garden,vehicle,canvasTex,uphMark,fill,detailing})
 addBuildingC({T,group,box,bar,part,beam,round,oval,white,light,steel,iron,stone,polished,lampWhite,planter,textureBox,quartz,slate,ivory,mortar,raisedLetters,canvasTex,emblem,placard,foliage,garden,grade,vehicle,skyPane,walnut,brickSurface})
+addMalls({T,group,part,box,bar,beam,round,canvasTex,fill,speckle,glassGrad,vehicle,foliage})
 poolGalleries({T,get,group,box,beam,round,textureBox,quartz,slate,white,cream,light,iron,steel,polished,glass,annex,lampWhite})
 // Slopes apply to ground detail only. Higher architectural elements retain level floors.
 for(const [g,byMat]of cache){

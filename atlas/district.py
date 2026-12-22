@@ -56,9 +56,17 @@ old_ids = {'w'+i for i, p, tg in old}
 campus = next(G(p) for i, p, tg in old if tg.get('amenity') == 'university' and len(p) > 10)
 # outer buildings kept from the base model; the plain boxes around them are redrawn here (see REDRAWN in district.mjs)
 KEEP = {'661054038', '661054039', '878047881', '878047882'}
+# Supermall, MaxxBox and the padel clubs are modelled in malls.mjs; keep roads, houses and trees off them.
+MJ = json.load(open('malls.json'))
+def square(q, w, l):
+    a = math.radians(q['deg']); c, s = math.cos(a), math.sin(a)
+    return G([(q['c'][0]+u*c-v*s, q['c'][1]+u*s+v*c) for u, v in ((-w, -l), (w, -l), (w, l), (-w, l))])
+MALLS = S.union_all([G(MJ['supermall']), *(G(t['p']) for t in MJ['towers']), *(G(p) for p in MJ['maxxbox'].values()), square(MJ['ace'], 24, 32), square(MJ['rally'], 13.5, 28.5)]).buffer(0)
+MALL_YARDS = MALLS.buffer(3) | square(MJ['ace'], 28, 46) | square(MJ['rally'], 18, 43) | Point(-340, -119).buffer(17) \
+    | S.LineString([(-476, 66), (-499, 105)]).buffer(11) | Point(-528, 6).buffer(7)  # sightlines of saved views
 kept = [G(p).buffer(1) for i, p, tg in old if 'building' in tg and len(p) > 3
         and (i in KEEP or tg.get('name', '').startswith(('Menara Mat', 'Menara Dyn', 'Benton', 'Masjid')))]
-blocked = S.union_all([campus, *kept, COVER.buffer(-.5)])
+blocked = S.union_all([campus, MALLS, *kept, COVER.buffer(-.5)])
 
 # ---- roads
 def width(t):
@@ -89,7 +97,7 @@ raised = strips(ramp_ways) & decks.buffer(RAMP)
 raised = (raised - COVER.buffer(.5) - campus) & AREA
 road = strips(flat) | (strips(ramp_ways) - decks.buffer(RAMP))
 road = (road.buffer(1.2, quad_segs=2).buffer(-1.2, quad_segs=2) - COVER) & AREA
-road = ((road - campus).buffer(-.5).buffer(.5, quad_segs=2) - COVER).simplify(.04)
+road = ((road - campus - MALLS.buffer(.7)).buffer(-.5).buffer(.5, quad_segs=2) - COVER).simplify(.04)
 under = road                                          # the toll road continues below the decks
 road = road - raised.difference(decks.buffer(9))
 print('roads', round(road.area), 'raised', round(raised.area), [t.get('name', i) for i, l, t in spans], flush=True)
@@ -104,6 +112,7 @@ pitch = union([area(e) for e in tagged(leisure=['pitch'])])
 homes = []
 for e in data:
     if 'building' not in e['t'] or e['t'].get('building') == 'roof': continue
+    if e['id'] in MJ['replaces']: continue
     g = area(e)
     if g.is_empty or g.area < 14 or not AREA.contains(g.centroid): continue
     if g.intersection(blocked).area > .12*g.area: continue
@@ -267,7 +276,7 @@ print('buildings', len(homes), 'towers', towers, flush=True)
 
 # trees stand where the ground-cover map shows canopy, spaced by how deep inside the canopy they are
 bad = S.union_all([g for _, m, g, _ in layers if m in ('road', 'water', 'pool')] + [raised, pitch] + [G(p) for p, k in F.BEDS] + [G(F.HELI_YARD)])
-bad = S.union_all([bad.buffer(1.4, quad_segs=1), foot.buffer(1.6, quad_segs=1), COVER.buffer(1, quad_segs=1), campus, *kept]); S.prepare(bad); S.prepare(AREA)
+bad = S.union_all([bad.buffer(1.4, quad_segs=1), foot.buffer(1.6, quad_segs=1), COVER.buffer(1, quad_segs=1), campus, MALL_YARDS, *kept]); S.prepare(bad); S.prepare(AREA)
 from scipy.ndimage import distance_transform_edt
 def canopy(which, keep):
     x0, z0, x1, z1, W_ = BOX[which]; st = (x1-x0)/W_; m = np.asarray(Image.open(f'groundcover_{which}.png')) == 1
