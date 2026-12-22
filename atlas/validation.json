@@ -1,11 +1,11 @@
 {
   "mimeType": "model/gltf-binary",
   "validatorVersion": "2.0.0-dev.3.10",
-  "validatedAt": "2026-12-22T07:10:14.475Z",
+  "validatedAt": "2026-12-22T08:07:24.207Z",
   "issues": {
     "numErrors": 0,
     "numWarnings": 0,
-    "numInfos": 32,
+    "numInfos": 38,
     "numHints": 0,
     "messages": [
       {
@@ -18,91 +18,97 @@
         "code": "UNUSED_OBJECT",
         "message": "This object may be unused.",
         "severity": 2,
-        "pointer": "/accessors/1540"
+        "pointer": "/accessors/1733"
       },
       {
         "code": "UNUSED_OBJECT",
         "message": "This object may be unused.",
         "severity": 2,
-        "pointer": "/accessors/1541"
+        "pointer": "/accessors/1734"
       },
       {
         "code": "UNUSED_OBJECT",
         "message": "This object may be unused.",
         "severity": 2,
-        "pointer": "/accessors/1542"
+        "pointer": "/accessors/1735"
       },
       {
         "code": "UNUSED_OBJECT",
         "message": "This object may be unused.",
         "severity": 2,
-        "pointer": "/accessors/1543"
+        "pointer": "/accessors/1736"
       },
       {
         "code": "UNUSED_OBJECT",
         "message": "This object may be unused.",
         "severity": 2,
-        "pointer": "/accessors/1544"
+        "pointer": "/accessors/1737"
       },
       {
         "code": "UNUSED_OBJECT",
         "message": "This object may be unused.",
         "severity": 2,
-        "pointer": "/accessors/1545"
+        "pointer": "/accessors/1738"
       },
       {
         "code": "UNUSED_OBJECT",
         "message": "This object may be unused.",
         "severity": 2,
-        "pointer": "/accessors/1546"
+        "pointer": "/accessors/1739"
       },
       {
         "code": "UNUSED_OBJECT",
         "message": "This object may be unused.",
         "severity": 2,
-        "pointer": "/accessors/1547"
+        "pointer": "/accessors/1740"
       },
       {
         "code": "UNUSED_OBJECT",
         "message": "This object may be unused.",
         "severity": 2,
-        "pointer": "/accessors/1548"
+        "pointer": "/accessors/1741"
       },
       {
         "code": "UNUSED_OBJECT",
         "message": "This object may be unused.",
         "severity": 2,
-        "pointer": "/accessors/1549"
+        "pointer": "/accessors/1742"
       },
       {
         "code": "UNUSED_OBJECT",
         "message": "This object may be unused.",
         "severity": 2,
-        "pointer": "/accessors/1550"
+        "pointer": "/accessors/1743"
       },
       {
         "code": "UNUSED_OBJECT",
         "message": "This object may be unused.",
         "severity": 2,
-        "pointer": "/accessors/1551"
+        "pointer": "/accessors/1744"
       },
       {
         "code": "UNUSED_OBJECT",
         "message": "This object may be unused.",
         "severity": 2,
-        "pointer": "/accessors/1554"
+        "pointer": "/accessors/1747"
       },
       {
         "code": "UNUSED_OBJECT",
         "message": "This object may be unused.",
         "severity": 2,
-        "pointer": "/accessors/1555"
+        "pointer": "/accessors/1748"
       },
       {
         "code": "UNUSED_OBJECT",
         "message": "This object may be unused.",
         "severity": 2,
-        "pointer": "/accessors/1556"
+        "pointer": "/accessors/1749"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 256x384.",
+        "severity": 2,
+        "pointer": "/images/6"
       },
       {
         "code": "IMAGE_NPOT_DIMENSIONS",
@@ -184,21 +190,51 @@
       },
       {
         "code": "IMAGE_NPOT_DIMENSIONS",
-        "message": "Image has non-power-of-two dimensions: 1024x380.",
+        "message": "Image has non-power-of-two dimensions: 2048x150.",
         "severity": 2,
         "pointer": "/images/49"
       },
       {
         "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1024x309.",
+        "severity": 2,
+        "pointer": "/images/52"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1024x341.",
+        "severity": 2,
+        "pointer": "/images/53"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 420x820.",
+        "severity": 2,
+        "pointer": "/images/54"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1280x560.",
+        "severity": 2,
+        "pointer": "/images/56"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
+        "message": "Image has non-power-of-two dimensions: 1024x138.",
+        "severity": 2,
+        "pointer": "/images/57"
+      },
+      {
+        "code": "IMAGE_NPOT_DIMENSIONS",
         "message": "Image has non-power-of-two dimensions: 2048x710.",
         "severity": 2,
-        "pointer": "/images/50"
+        "pointer": "/images/60"
       },
       {
         "code": "IMAGE_NPOT_DIMENSIONS",
         "message": "Image has non-power-of-two dimensions: 3072x2582.",
         "severity": 2,
-        "pointer": "/images/57"
+        "pointer": "/images/67"
       }
     ],
     "truncated": false
@@ -218,7 +254,7 @@
         "pointer": "/buffers/0",
         "mimeType": "application/gltf-buffer",
         "storage": "glb",
-        "byteLength": 57012664
+        "byteLength": 57829612
       },
       {
         "pointer": "/images/0",
@@ -304,7 +340,7 @@
         "storage": "buffer-view",
         "image": {
           "width": 256,
-          "height": 256,
+          "height": 384,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -860,8 +896,8 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 1024,
-          "height": 380,
+          "width": 2048,
+          "height": 150,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -873,8 +909,8 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 2048,
-          "height": 710,
+          "width": 256,
+          "height": 256,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -886,8 +922,8 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 512,
-          "height": 512,
+          "width": 256,
+          "height": 256,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -899,8 +935,8 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 256,
-          "height": 256,
+          "width": 1024,
+          "height": 309,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -913,7 +949,7 @@
         "storage": "buffer-view",
         "image": {
           "width": 1024,
-          "height": 256,
+          "height": 341,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -925,8 +961,8 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 256,
-          "height": 256,
+          "width": 420,
+          "height": 820,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -951,8 +987,8 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 256,
-          "height": 256,
+          "width": 1280,
+          "height": 560,
           "format": "rgba",
           "primaries": "srgb",
           "transfer": "srgb",
@@ -961,12 +997,14 @@
       },
       {
         "pointer": "/images/57",
-        "mimeType": "image/jpeg",
+        "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
-          "width": 3072,
-          "height": 2582,
-          "format": "rgb",
+          "width": 1024,
+          "height": 138,
+          "format": "rgba",
+          "primaries": "srgb",
+          "transfer": "srgb",
           "bits": 8
         }
       },
@@ -1001,6 +1039,32 @@
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
+          "width": 2048,
+          "height": 710,
+          "format": "rgba",
+          "primaries": "srgb",
+          "transfer": "srgb",
+          "bits": 8
+        }
+      },
+      {
+        "pointer": "/images/61",
+        "mimeType": "image/png",
+        "storage": "buffer-view",
+        "image": {
+          "width": 512,
+          "height": 512,
+          "format": "rgba",
+          "primaries": "srgb",
+          "transfer": "srgb",
+          "bits": 8
+        }
+      },
+      {
+        "pointer": "/images/62",
+        "mimeType": "image/png",
+        "storage": "buffer-view",
+        "image": {
           "width": 256,
           "height": 256,
           "format": "rgba",
@@ -1010,7 +1074,109 @@
         }
       },
       {
-        "pointer": "/images/61",
+        "pointer": "/images/63",
+        "mimeType": "image/png",
+        "storage": "buffer-view",
+        "image": {
+          "width": 1024,
+          "height": 256,
+          "format": "rgba",
+          "primaries": "srgb",
+          "transfer": "srgb",
+          "bits": 8
+        }
+      },
+      {
+        "pointer": "/images/64",
+        "mimeType": "image/png",
+        "storage": "buffer-view",
+        "image": {
+          "width": 256,
+          "height": 256,
+          "format": "rgba",
+          "primaries": "srgb",
+          "transfer": "srgb",
+          "bits": 8
+        }
+      },
+      {
+        "pointer": "/images/65",
+        "mimeType": "image/png",
+        "storage": "buffer-view",
+        "image": {
+          "width": 256,
+          "height": 256,
+          "format": "rgba",
+          "primaries": "srgb",
+          "transfer": "srgb",
+          "bits": 8
+        }
+      },
+      {
+        "pointer": "/images/66",
+        "mimeType": "image/png",
+        "storage": "buffer-view",
+        "image": {
+          "width": 256,
+          "height": 256,
+          "format": "rgba",
+          "primaries": "srgb",
+          "transfer": "srgb",
+          "bits": 8
+        }
+      },
+      {
+        "pointer": "/images/67",
+        "mimeType": "image/jpeg",
+        "storage": "buffer-view",
+        "image": {
+          "width": 3072,
+          "height": 2582,
+          "format": "rgb",
+          "bits": 8
+        }
+      },
+      {
+        "pointer": "/images/68",
+        "mimeType": "image/png",
+        "storage": "buffer-view",
+        "image": {
+          "width": 256,
+          "height": 256,
+          "format": "rgba",
+          "primaries": "srgb",
+          "transfer": "srgb",
+          "bits": 8
+        }
+      },
+      {
+        "pointer": "/images/69",
+        "mimeType": "image/png",
+        "storage": "buffer-view",
+        "image": {
+          "width": 256,
+          "height": 256,
+          "format": "rgba",
+          "primaries": "srgb",
+          "transfer": "srgb",
+          "bits": 8
+        }
+      },
+      {
+        "pointer": "/images/70",
+        "mimeType": "image/png",
+        "storage": "buffer-view",
+        "image": {
+          "width": 256,
+          "height": 256,
+          "format": "rgba",
+          "primaries": "srgb",
+          "transfer": "srgb",
+          "bits": 8
+        }
+      },
+      {
+        "pointer": "/images/71",
         "mimeType": "image/png",
         "storage": "buffer-view",
         "image": {
@@ -1024,14 +1190,14 @@
       }
     ],
     "animationCount": 0,
-    "materialCount": 300,
+    "materialCount": 347,
     "hasMorphTargets": false,
     "hasSkins": false,
     "hasTextures": true,
     "hasDefaultScene": true,
-    "drawCallCount": 666,
-    "totalVertexCount": 1861726,
-    "totalTriangleCount": 991425,
+    "drawCallCount": 755,
+    "totalVertexCount": 1888463,
+    "totalTriangleCount": 998149,
     "maxUVs": 1,
     "maxInfluences": 0,
     "maxAttributes": 3

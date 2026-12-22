@@ -59,11 +59,11 @@ let places=[
  ['Food Junction',[-89.4,1.87,-131],[-99,2.08,-127],67],
  ['Garden fork',[-87,2.04,-85.3],[-60,2.04,-85.4],60],
  ['Pedestrian gate',[-238.8,1.77,-98.4],[-231,2.18,-99.15],72],
- ['Gate 2',[-174.86,2.19,55.64],[-175.37,2.61,40],59],
+ ['Gate 2',[-183,1.9,43.5],[-163,3,52.2],74],
  ['Basketball court',[-84.02,2.47,-121.27],[-69,3.47,-135.3],64],
- ['B promenade',[-142.48,1.94,38.4],[-169,2.21,37.55],69],
+ ['B promenade',[-154.6,1.9,38.9],[-172,2.2,38.6],72],
  ['Drive and garden steps',[-179.6,2.3,-91.6],[-164,1.02,-86.8],53],
- ['Gate 2 vehicle portal',[-177.91,1.94,41.23],[-175.76,2.24,31],64],
+ ['Gate 2 exit',[-131,2,61],[-150,2.9,59.6],62],
  ['D parking loop',[20,34,9],[20,0,-29],56],
  ['Pool to F', [53.92,2.54,-134.1],[46.87,2.12,-158.56],66],
  ['Bazaar terrace',[-47,1.52,-24.3],[-55,1.43,-48],59],
@@ -106,7 +106,7 @@ for(let v of places)if(v[1][1]<8){
  let d=grade(v[1][0],v[1][2]);v[1][1]+=d;v[2][1]+=d
 }
 let markers=[
- ['D',26,33,-94],['F',71,54,-165],['E',-54,23,-171],['C',-149,31,-152],['B',-121,16,-23],['A',-207,67,-55],['G · Dormitory',206,35,-136],['MYC',-110,20,-132],['Annex',9,32,-165],['Paddock',-94,11,-192],['Hope',-152,16,-62],['Gym',-10,14,-128],['Basketball',-57,14,-131],['Pool',21,1,-139,1],['Soccer field',124,1,-46,1],['Grandstand',176,13,-49],['Futsal',210,12,-72],['Flag garden',-4,2,-69,1],['Bazaar',-42,1,-20,1],['Parking D',20,1,-26,1],['Gate 1',-231,7,-90,1],['Gate 2',-175.3,5,40,1],['Menara Matahari',-206,115,0,2],['Dynaplast',-211,68,-123,2],['Golf Karawaci',-229,87,124,2],['UPH College',-87,3.5,-145,1],['Eagle',-70,4.5,-86.97,1],['Lobby',-89.6,3.61,-162.6,1],['Food Junction',-97,3.3,-127,1],
+ ['D',26,33,-94],['F',71,54,-165],['E',-54,23,-171],['C',-149,31,-152],['B',-121,23,-23],['A',-207,67,-55],['G · Dormitory',206,35,-136],['MYC',-110,20,-132],['Annex',9,32,-165],['Paddock',-94,11,-192],['Hope',-152,16,-62],['Gym',-10,14,-128],['Basketball',-57,14,-131],['Pool',21,1,-139,1],['Soccer field',124,1,-46,1],['Grandstand',176,13,-49],['Futsal',210,12,-72],['Flag garden',-4,2,-69,1],['Bazaar',-42,1,-20,1],['Parking D',20,1,-26,1],['Gate 1',-231,7,-90,1],['Gate 2',-165,6.2,48.2,1],['Menara Matahari',-206,115,0,2],['Dynaplast',-211,68,-123,2],['Golf Karawaci',-229,87,124,2],['UPH College',-87,3.5,-145,1],['Eagle',-70,4.5,-86.97,1],['Lobby',-89.6,3.61,-162.6,1],['Food Junction',-97,3.3,-127,1],
  // Landmarks beyond the campus. The last value is the viewing distance used when a label is clicked.
  ['Supermall Karawaci',-552,26,-134,2,330],['Benton Junction',-319,17,-63,2,150],['Menara CIMB Niaga',-312,86,-180,2,230],['Imperial Klub Golf',-757,5,694,2,420],['Amartapura',-15,170,411,2,420],['Fairview & Hillcrest',-1144,170,-39,2,420],['Siloam Hospital',-1535,34,12,2,300],['Jakarta–Merak toll road',-172,9,-501,2,260],['Situ Kelapa Dua',679,4,544,2,380],['Universitas Gunadarma',559,38,73,2,220]]
 let spots=markers.map(([name,x,y,z,type=0,far=0],i)=>{
@@ -131,7 +131,7 @@ function apply(){
  paddockArms.forEach((g,i)=>g.rotation.x=cfg.openPaddock?(i===0?1:-1)*1.464:0)
  model.getObjectByName('Paddock_red').scale.setScalar(cfg.openPaddock?.00001:1)
  model.getObjectByName('Paddock_green').scale.setScalar(cfg.openPaddock?1:.00001)
- booms.forEach((g,i)=>g.rotation.z=cfg.openGate?(i===0?1:-1)*1.414:0)
+ booms.forEach(g=>g.rotation.x=cfg.openGate?(g.name.endsWith('_A')?1:-1)*1.414:0)
  $('mini').hidden=!cfg.mini;cam.fov=cfg.fov;cam.updateProjectionMatrix()
  if(model){
  let node=n=>model.getObjectByName(n)

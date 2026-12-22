@@ -66,14 +66,14 @@
       "hits": []
     },
     {
-      "name": "Gate 2 left lane above barrier",
+      "name": "Gate 2 entry lane north above barrier",
       "a": [
-        -177.82,
-        52.7
+        -171.1,
+        45.78
       ],
       "b": [
-        -177.82,
-        26
+        -158.1,
+        45.78
       ],
       "halfWidth": 1.06,
       "height": 3,
@@ -82,18 +82,130 @@
       "hits": []
     },
     {
-      "name": "Gate 2 right lane above barrier",
+      "name": "Gate 2 entry lane south above barrier",
       "a": [
-        -173.24,
-        52.7
+        -171.1,
+        50.620000000000005
       ],
       "b": [
-        -173.24,
-        26
+        -158.1,
+        50.620000000000005
       ],
       "halfWidth": 1.06,
       "height": 3,
       "datum": -0.28,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Gate 2 exit lane north above barrier",
+      "a": [
+        -152.1,
+        57.58
+      ],
+      "b": [
+        -139.1,
+        57.58
+      ],
+      "halfWidth": 1.06,
+      "height": 3,
+      "datum": -0.24,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Gate 2 exit lane south above barrier",
+      "a": [
+        -152.1,
+        62.42
+      ],
+      "b": [
+        -139.1,
+        62.42
+      ],
+      "halfWidth": 1.06,
+      "height": 3,
+      "datum": -0.24,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Matahari lane west",
+      "a": [
+        -178.2,
+        44
+      ],
+      "b": [
+        -178.2,
+        18
+      ],
+      "halfWidth": 1.06,
+      "height": 3,
+      "datum": -0.28,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Matahari lane east",
+      "a": [
+        -174,
+        44
+      ],
+      "b": [
+        -174,
+        18
+      ],
+      "halfWidth": 1.06,
+      "height": 3,
+      "datum": -0.28,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Walk in at B corner",
+      "a": [
+        -174,
+        36.3
+      ],
+      "b": [
+        -168.4,
+        36.3
+      ],
+      "halfWidth": 0.8,
+      "height": 2.2,
+      "datum": -0.28,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Car park gate in",
+      "a": [
+        -150.1,
+        64
+      ],
+      "b": [
+        -150.1,
+        84
+      ],
+      "halfWidth": 1.06,
+      "height": 3,
+      "datum": -0.24,
+      "samples": 9,
+      "hits": []
+    },
+    {
+      "name": "Car park gate out",
+      "a": [
+        -155.7,
+        64
+      ],
+      "b": [
+        -155.7,
+        84
+      ],
+      "halfWidth": 1.06,
+      "height": 3,
+      "datum": -0.24,
       "samples": 9,
       "hits": []
     },

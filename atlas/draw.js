@@ -141,7 +141,7 @@ async function load(){
  reviewNodes=site.children.filter(n=>!['Site_works','OSM_base','Site_steps','Roadside_detail','Diponegoro_overpass','District'].includes(n.name)&&!layers.context.includes(n)&&!layers.vehicles.includes(n)&&!layers.trees.includes(n))
  for(const n of model.getObjectByName('OSM_base').children)if(!/^(area_|field_|pool_deck|garden_lawn|ground)/.test(n.name)&&!layers.context.includes(n)&&!layers.trees.includes(n))reviewNodes.push(n)
  paddockArms=['Paddock_arm_south','Paddock_arm_north'].map(n=>model.getObjectByName(n))
- booms=['Gate2_boom_A','Gate2_boom_B'].map(n=>model.getObjectByName(n))
+ booms=['in_A','in_B','out_A','out_B'].map(n=>'Gate2_boom_'+n).map(n=>model.getObjectByName(n))
  planArt();apply();go(places[0],false);ready=true;loop(performance.now());$('loading').remove()
 }
 load().catch(e=>{$('progress').textContent='Unable to load the model. '+e.message;console.error(e)})

@@ -51,16 +51,25 @@ south=[(-175,47.5),(-152,47.7),(-97,48),(-82,47.65),(-67,48.8),(-30,51.2),(-17,5
 roads.extend([strip(north,7.5),strip(west,9.26),strip([(-249,-93),(-240,-89.4),(-176,-89.4)],15.27),strip([(-177,-89),(-171,-89)],14.62),strip(south,6.95),strip([(-175,58),(-153,58.8),(-96,59),(-90,58),(-83,54),(-82,48)],7.8),strip([(-97,48),(-96,59)],6.1),strip([(-199,-199),(-175,-200.4),(-36,-200.5),(38,-200),(43,-199)],6.6)])
 roads.extend(strip(ways[i][0],5.25)for i in [569517821,819019952,569517822])
 roads.extend([rect(-152.1,18.8,29.4,33.2,2),rect(-91.37,25.7,20.3,31.5,2),rect(-201.3,-159.4,41.5,33.3,5)])
-mark.extend([dashes(north[1:-1]+[(-175.6,-195.1)],5,.108,2.35),dashes(south,6,.10,2.6),dashes([(-173,58.5),(-98,59)],6,.09,2.1),dashes([(-175.8,-68),(-176,-42),(-176,24)],5.5,.09,2.45)])
+# Gate 2 forecourt: open tarmac from B's corner to the car-park wall, seen in 101028 at 5:20 and in the aerial photo.
+corner=B(-171.6,38.6,-166.4,44.4)-P(-166.4,38.6).buffer(5.2,quad_segs=24)
+bpark=rect(-128.6,39.9,45.2,8.8)
+roads.extend([B(-203,44.2,-160,65.2),B(-172.6,43.95,-156.8,52.9),B(-161,55.2,-137,65.2),corner,bpark,rect(-145.3,37,11.8,9)])
+mark.extend([dashes(north[1:-1]+[(-175.6,-195.1)],5,.108,2.35),dashes([(-152,47.7),*south[2:]],6,.10,2.6),dashes([(-136,61.9),(-98,61.9)],3,.12,3),dashes([(-175.8,-68),(-176,-42),(-176,24)],5.5,.09,2.45)])
 # The B approach crosses the frontage at the portal and links to the inside loop.
 for j in range(10):mark.append(rect(-179.5+.91*j,-73.9,.44,2.5))
-for j in range(10):mark.append(rect(-179.44+.922*j,46.1,.44,2.25))
+tear=union(P(-180.9,54.3).buffer(4.4,quad_segs=24),P(-201.5,54).buffer(1.7)).convex_hull
+mark.append(ring(tear,.16))
+hatch=G([(-194,52.3),(-183.4,51.8),(-180.8,54),(-183.4,56.4),(-194,55.6)])
+mark.append(ring(hatch,.13))
+mark.append(union(*(L([(-194.5+j*1.35,57),(-192.2+j*1.35,51)]).buffer(.16) for j in range(11)))&hatch)
+mark.extend([strip([(-175.2,46.6),(-174.2,47.8),(-173.8,49.3)],.3),strip([(-174,58),(-169.5,56.6)],.16)])
 for j in range(9):mark.append(rect(-183.3,-95.85+j*1.61,3.27,.75))
 for side in [-1,1]:
  for j in range(5):mark.append(rect(-205.6+5.5*j,-89.4+side*4.8,2.5,.117))
 for i in [569517831,569517832,819019951,661054042,973007797,973007798,973007799,973007800,979960819]:
  brick.append(strip(ways[i][0],5.57))
-# D parking, two parking court surfaces and access via the pool, F and G.
+gateapron=rect(-153.1,73.6,11.9,17)# D parking, two parking court surfaces and access via the pool, F and G.
 loop=[(-9.15,1),(-9.55,-31),(-9.1,-40.6),(-8.35,-42.6),(-5,-44.7),(9,-45.4),(37,-47.2),(42,-47.9),(46,-50.5),(49.2,-54.6),(52.2,-61),(54.9,-72),(56.25,-85),(56.9,-105),(57.4,-121.6),(57.7,-128.9),(56.6,-135.8),(53.4,-143.3),(48.4,-153),(44.2,-161.4),(42.44,-169.9),(41.9,-179.5),(41.58,-189.4),(43,-199)]
 groute=[(57.7,-131),(62.6,-135.1),(75,-138.7),(91,-142),(109,-146.7),(117,-147.2),(128,-145.7),(142,-141.5),(153,-136.7),(164,-130.1),(173.6,-122.2),(183,-116),(192,-112.9),(218,-113.96),(233,-116.8)]
 brick.extend([strip(loop,6.23),strip(groute,5.87),rect(23.05,-22.14,58.8,44.75,3.2),rect(23.72,26.25,50.5,43.7,3.4),strip([(52,-31.5),(52,-44),(50,-48),(46,-49)],5.6),rect(51,-23,6.9,35,1.75)])
@@ -76,7 +85,9 @@ for j in range(8):
 for j in range(8):mark.append(rect(-63.05,46.41+j*.827,2.47,.396))
 for j in range(6):mark.append(rect(54.3+j*.94,-118,.45,2.45))
 brick=rounded(union(*brick),1.25)
+median=union(rect(-131.8,53.95,57.8,2.5,1.2),rect(-128,53.2,54,3.6,1.7))
 roads=rounded(union(*roads),1.7)&B(-442,-422,443,435)
+roads=roads-median
 # Diagonal tower setback. Keep the base of the F stair clear and follow the wall of the annex.
 fp=G([(42.1,-185.7),(69.2,-186.6),(99.9,-144.8),(70.4,-145.6)])
 brick=brick-fp
@@ -91,7 +102,8 @@ lawn=P(-4.45,-68.4).buffer(7.93,quad_segs=36)
 baz=union(rect(-42.8,-21.5,39.06,55.34,2.31),strip([(-43,-44),(-43,-48),(-31,-50),(-15,-49),(-10,-53)],9.2))
 pits=union(*(rect(x,z,2.38,2.38,.14)for x in [-51.8,-42.16,-32.56]for z in [-33.64,-19.55,-5.55]))
 bside=union(rect(-70,-22,11.8,52,1.25),rect(-146,-47,59,4.54),rect(-119,-76.5,31,4.23,.6),rect(-169,20.41,4.56,40.1,.57),rect(-137.7,38.5,62.97,3.95,.48),rect(-122,34.22,28.2,6.6),rect(-106,1.38,65,3.6),rect(-105,21,3.6,33.3),rect(-137.7,19,3.14,35),strip([(-79,-47),(-70,-47),(-51,-47)],3.65),strip([(-138.6,-76),(-145.1,-73.8),(-152.9,-68.2),(-159,-61),(-162.5,-54.3),(-163,-46.9)],3.48),strip([(-108,-74),(-95,-73.3),(-78,-73.8),(-63,-74)],2.16))
-bgrid=union(*(rect(-70,z,12,.34)for z in range(-46,4,5)),*(rect(x,-21,.32,52)for x in [-74.8,-71,-66]),*(rect(-169,2+j*3.15,4.57,.16)for j in range(13)),*(rect(-168.52+j*6.05,38.51,.16,4)for j in range(11)),ring(bside,.22))
+bside=union(bside-B(-151.3,33.4,-105,45),rect(-161.6,40.6,20.2,5.9))-(B(-174,38.5,-166.4,47)-P(-166.4,38.6).buffer(4.95,quad_segs=24))
+bgrid=union(*(rect(-70,z,12,.34)for z in range(-46,4,5)),*(rect(x,-21,.32,52)for x in [-74.8,-71,-66]),*(rect(-169,2+j*3.15,4.57,.16)for j in range(13)),*(rect(-168.52+j*4.05,40,.16,8)for j in range(5)),ring(bside,.22))
 # B east frontage, gym edge, G steps, pool deck plinth and the path around the field.
 foot=union(strip(ways[1082413859][0],2.96),strip([(158.86,-122.37),(161.1,-127.5),(164,-132)],2.45),strip([(174.5,-119.3),(197,-117.6),(230,-118.6)],3.15),rect(200,-118.5,31.6,4.17),strip([(169.3,-112),(171.7,-100),(173.4,-7.4),(171.1,6)],2.72))
 gatewalk=union(*[rect(-205.36,-89.4+i*9.85,79.78,4.59,.24)for i in (-1,1)],rect(-169.15,-129.57,5.05,66.6,1.4),rect(-169.44,-102.95,6.98,18.1,1.8),rect(-169.8,-65.3,3.5,27.5),rect(-162.8,-118.5,14.69,10.52,.7),rect(-161.7,-129.4,17.61,8.36,.78))
@@ -104,13 +116,13 @@ sidewalk=union(foot,eastwalk,northwalk,plinth)
 # Trim both walks to the carriageway. Zebra paint shares the surface of the lane.
 # C arcade and foyer. Keep the roadway, both mouths and turning path continuous.
 apron=union(rect(-167.85,-142,7.84,52,1),rect(-157.12,-169.68,28.75,17.8,1),rect(-150,-115.03,37.04,15.5,.6))
-gatewalk=union(gatewalk,apron)-roads
+gatewalk=union(gatewalk,apron,B(-191.4,65.2,-159,66.9),B(-147.2,65.3,-126,69.2))-roads-gateapron
 sidewalk=sidewalk-strip(groute,5.87)-roads
 walk=walk-strip(south,6.95)
 # Delineate the actual carriageway edges. Omit curb runs across intersections and zebra crossings.
 veh=union(roads,brick)
 skip=union(rect(-183,-89,4,22),rect(-175,-74,15,3.4),rect(-175,46,13,4),rect(57,-118,14,3),rect(133,-144,5,11),rect(-63,49,3.3,12),rect(-175.5,40,15,5.5),rect(-176,-90,19,29),rect(42,-197,11,7))
-skip=union(skip,rect(-175.6,-188.5,8.4,19.43))
+skip=union(skip,rect(-175.6,-188.5,8.4,19.43),B(-172.8,36,-151,45),B(-152,33,-105,46),B(-173,60.8,-136,66.5))
 curb=((veh.buffer(.192)-veh)&B(-253,-205,237,61))-skip
 outer=((veh.buffer(1.82)-veh)&union(B(-251,-171,-232,-33),B(-208,41,-26,64),B(-195,-205,41,-194),B(-181,-154,-167,-97),B(45,-136,62,-64)))-skip
 gully=((ring(veh,.235)&B(-248,-200,238,64))-skip)
@@ -124,7 +136,7 @@ def add(name,material,a,y,depth=.21,mask=True):
   taken=clean(union(taken,a))
  if a.area>.0001:layers.append((name,material,a,y,depth))
 # Kerbed tree islands along the mapped long parking aisles, leaving the cross drives clear.
-isles=union(*(rect(x,z,2.45,length,1.19) for x in [-171.8,-155.9,-137.77,-120.6,-103.66,-84.04,-68.61,-52.25,-36.18] for z,length in [(83,15),(117,29),(168,38)]))
+isles=union(*(rect(x,z,2.45,length,1.19) for x in [-171.8,-155.9,-137.77,-120.6,-103.66,-84.04,-68.61,-52.25,-36.18] for z,length in [(83,15),(117,29),(168,38)] if (x,z)!=(-155.9,83)))
 add('Parking_island_kerbs','kerb',ring(isles,.146),.208)
 add('Parking_tree_beds','grass',isles,.177)
 # Separate surfaces for dropoffs, the Paddock concourse and narrow strips up to facades.
@@ -139,6 +151,7 @@ add('D_forecourt_border','basalt',ring(garden,.287),.198)
 add('D_forecourt','fan',garden,.198)
 add('Bazaar_tree_beds','soil',pits,.151)
 add('Bazaar_yard','herring',baz,.166)
+add('Car_park_apron','herring',gateapron-roads,.128)
 add('Food_Junction_path','red',foodwalk,.192)
 add('Garden_border','umber',ring(walk,.129),.197)
 add('Garden_paths','fan',walk,.195)

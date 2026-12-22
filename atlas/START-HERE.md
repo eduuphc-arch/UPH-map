@@ -38,7 +38,7 @@ The C entrance has a modeled clear height of **2.05 m** and a width of **1.24 m*
 ## Viewer controls and site levels
 
 1. Open **Layers → Ground & roads only** and select **North-up plan** to inspect the circulation network without buildings and trees. Turn the layer off before reviewing the entrances.
-2. Select **Drive and garden steps**, **B brick walk**, **Bazaar terrace**, **D drive and flag terrace**, **D service road**, **Pool to F**, **G crossing** and **Track bank** to follow the surface changes. Use **Gate 2 vehicle portal** for the booth. Toggle **Raise Gate 2 arms** under Layers.
+2. Select **Drive and garden steps**, **B brick walk**, **Bazaar terrace**, **D drive and flag terrace**, **D service road**, **Pool to F**, **G crossing** and **Track bank** to follow the surface changes. Use **Gate 2** and **Gate 2 exit** for the two vehicle portals. Toggle **Raise Gate 2 arms** under Layers.
 3. Hold Shift and click a visible surface to read the model elevation in metres. The main garden walk is 0.00 m. A click on a tree, roof, car, raised curb or painted line measures that item. Hide obstructing layers for a clearer reading. The lower-right readout tracks camera height over the approximate underlying grade.
 4. In Free fly, drag to look, use WASD to move, Q/E to descend/ascend, and the wheel for speed. Hold Space for precision and Shift for faster travel. Keys 1, 2 and 3 choose flight, orbit and plan. Press 3 again for the isometric view. R returns to the overview. L toggles labels. B saves a local view. P opens image export. H hides the controls and Esc restores them. The viewer allows travel through walls.
 
@@ -53,7 +53,7 @@ The model has **no surveyed vertical datum**. All elevations below are relative 
 | C front approach | -0.39 m | Paved area before the exterior steps. The upper landing is about +0.31 m. |
 | Gate 1 inbound drive | −0.50 m | Three visible steps and a raised sidewalk at the garden sign. The step count is observed. Individual rises and the driveway grade are estimated. |
 | Top landing at the sign | +0.01 m | Nearly level with the paths behind it. |
-| Gate 2 vehicle lane | −0.35 m | Relative height is inferred. The mapped lift gate helps locate the approach. |
+| Matahari lane beside Gate 2 | −0.35 m | Relative height is inferred. The mapped lift gate helps locate the approach. |
 | B east promenade | −0.03 m | A broad brick walkway beside the building, with darker courses and raised edges. |
 | Bazaar yard | −0.39 m | The retaining edge is visible in the ground photos. Its exact drop is unknown. |
 | D west forecourt | 0.00 m | Connects to the main walk and entrance. |
@@ -68,7 +68,7 @@ The most useful measurements for recalibration would be the vertical difference 
 
 - Built on the V3 terrain revision, its V2 base model and supplied OpenStreetMap export. The campus working frame is rotated 19° from north. The GLB uses metres and Y up. The viewer restores the local site frame.
 - Reviewed the six DJI images numbered 0207–0212, garden/B/HOPE/Bazaar stills and selected frames from the 101827 walkthrough. The 0208 and 0211 views inform the pool and D–F roadway. Image 0209 informs the G bend and the track edge. Ground photos 123521, 123526 and 123528 distinguish the brick walk, tree surrounds and recessed yard. The opening of 101827 shows the garden steps, road medallion and paving.
-- Used the prior walkthrough notes for 100401, 101028 and the Gate 2 portal at 5:39. The exact separation of the white canopy and dark portal, lane islands, barrier placements and arrows remains inferred. The Paddock panel uses the supplied UPH mark.
+- Used the prior walkthrough notes for 100401, 101028. Gate 2 (`gate2.mjs`) follows 101028 from 4:40 to 6:14 and the site owner's notes: the entry portal stands forward by Menara Matahari, the exit portal is set back on the southern drive, each has two lanes, and the tan curved shelter belongs to the separate Matahari lane. The two-arch gate leads to the south car park. B has six floors. Distances between these items, the lane islands and the Matahari arcade depth are estimated from the video and the aerial photo. The Paddock panel uses the supplied UPH mark.
 - The earlier terrain pass compared road and building locations against Esri World Imagery. That pass used Mapzen Terrain Tiles and Copernicus GLO-30 (S07 E106) only to review broad changes. The coarse products respond to vegetation and building roofs, so the campus mesh uses editable estimated grades. The attempted DEMNAS samples returned unusable extreme values and were discarded. Source imagery, terrain rasters and personal videos are excluded from this archive.
 - The south and rear parking courts, tree islands, surrounding development and overpass details have less photographic coverage. The bridge approaches follow OSM layer information with an estimated deck rise. White and yellow markings, tree spacing, vehicles and drainage covers are illustrative. 
 

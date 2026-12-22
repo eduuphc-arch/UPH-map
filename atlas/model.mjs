@@ -1,5 +1,6 @@
 import {poolGalleries} from './annex-pool.mjs'
 import {addPaddock} from './paddock.mjs'
+import {addGate2,ENTRY,EXIT} from './gate2.mjs'
 import {addBuildingC} from './building-c.mjs'
 import {makeGround} from './ground.mjs'
 import {addDistrict} from './district.mjs'
@@ -295,6 +296,16 @@ FACADES.blue_glass.draw=FACADES.dark_glass.draw
 FACADES.blue_glass.floor=50.6/11
 FACADE_BY_NODE.bldg_w878047881=FACADE_BY_NODE.bldg_w878047882='matahari'
 const get=n=>base.getObjectByName(n)
+// B has six floors, confirmed on site. Panelled beige walls, separate windows, a plain top storey with small openings.
+const B_HEIGHT=21.6
+get('bldg_b').scale.y=B_HEIGHT/15.2
+FACADES.beige={bay:4.1,floors:6,full:true,draw(g,w,h){const fh=h/6
+ for(let f=0;f<6;f++){const y=h-(f+1)*fh
+  fill(g,f===5?'#e6dcc4':'#d5c8ab',0,y,w,fh);speckle(g,w,h,.012,120)
+  g.fillStyle='rgba(120,104,78,.33)';g.fillRect(0,y+fh-1.5,w,1.5);g.fillRect(0,y+fh*.2,w,1);g.fillRect(w*.02,y,1.5,fh)
+  if(f===5)for(let k of [.2,.62]){fill(g,'#efe8d8',w*k-3,y+fh*.32,w*.18+6,fh*.44);glassGrad(g,w*k,y+fh*.36,w*.18,fh*.36,'#6f8d86','#34464a')}
+  else{fill(g,'#efe8d8',w*.15,y+fh*.27,w*.7,fh*.5);glassGrad(g,w*.17,y+fh*.3,w*.66,fh*.43,f%2?'#5b8b7d':'#59656a','#28383b');fill(g,'#e9e1d0',w*.49,y+fh*.3,w*.02,fh*.43);fill(g,'#e9e1d0',w*.28,y+fh*.3,w*.012,fh*.43)}
+ }}}
 for(const o of [...base.children]) if(/^(label|Camera)/.test(o.name))o.removeFromParent()
 for(let n of ['bldg_w878047881','bldg_w878047882'])get(n).scale.y=77.8/30
 // The source exports some decorative objects with the same material as their parent.
@@ -380,12 +391,24 @@ for(let x=31.3;x<=39;x+=1.5)box(annex,light,x,20.58,-154.2,.11,19.5,.15)
 box(annex,light,4.4,30.85,-165,49,1,17)
 for(let i=0;i<10;i++)round(annex,'#5495ae',31+i%5*1.5,31.49,-166+Math.floor(i/5)*1.5,.68,2)
 const roofs=group('Academic_rooflines')
-for(const [x,z,w,d,y] of [[-110,-142,32,63,19],[-53.7,-171,67,14.7,20.9],[-124,-23,87,40,15.2],[-123,-56,21,32,15.2]]){
- if(y!==15.2)envelope(roofs,white,x,z,w,d,y+.24,.5)
+for(const [x,z,w,d,y] of [[-110,-142,32,63,19],[-53.7,-171,67,14.7,20.9],[-124,-23,87,40,B_HEIGHT],[-123,-56,21,32,B_HEIGHT]]){
+ if(y!==B_HEIGHT)envelope(roofs,white,x,z,w,d,y+.24,.5)
  for(let j=0;j<6;j++){
  let xx=x-w*.38+j*2.35,zz=z-d*.5+3
  box(roofs,light,xx,y+.6,zz,1.95,1.15,1.7);round(roofs,steel,xx,y+1.21,zz,.6,.08)
  }
+}
+// B's thin overhanging eaves follow the mapped outline, with the white lift tower in the western court.
+{
+ const seen=new Map(),v=new T.Vector3()
+ get('bldg_b').traverse(k=>{if(!k.isMesh)return;const p=k.geometry.attributes.position,ix=k.geometry.index
+  const at=i=>v.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(k.matrixWorld).toArray().map(q=>+q.toFixed(2))
+  for(let i=0;i<(ix?ix.count:p.count);i+=3){const t=[at(i),at(i+1),at(i+2)]
+   for(let e=0;e<3;e++){const a=t[e],b=t[(e+1)%3];if(a[1]<B_HEIGHT-.05||b[1]<B_HEIGHT-.05||t.every(q=>q[1]>B_HEIGHT-.05))continue
+    const key=[a,b].map(q=>q[0]+','+q[2]).sort().join('|');seen.set(key,[a,b])}}})
+ for(const [a,b] of seen.values())bar(roofs,'#ece6d8',[a[0],a[2]],[b[0],b[2]],2.1,.42,B_HEIGHT+.12)
+ if(!seen.size)throw Error('B eaves missing')
+ box(roofs,'#eceeed',-145,11.4,3.1,5.4,22.8,4.4);for(let k=0;k<7;k++)box(roofs,'#c4cdce',-145,1.9+k*3.3,5.33,5.42,.1,.05);for(let k of [-1.5,0,1.5])box(roofs,'#9fb5b8',-145+k,11.4,5.33,.55,21.6,.05)
 }
 for(let j=0;j<6;j++){
  const col=j<3?brown:white
@@ -608,7 +631,7 @@ function raisedLetters(g,s,x,y,z,w,h,m,r=west){
 
 
 // Gate 1, based on 100401, 00:00 through 00:23.
-const gate=group('Gate_1'), gates=group('Gate_2')
+const gate=group('Gate_1')
 function archBox(g,x,z){
  const span=1.82
  function portal(a,h,d,w,y,peak,m){
@@ -709,26 +732,7 @@ for(let z of [-95.9,-92.3,-89.4,-86.44,-83]){
  box(gate,steel,-210,1.1,z,.45,1.6,.43);box(gate,gold,-210,1.43,z,.48,.23,.46)
 }
 for(let z of [-97,-81.8])hedge([-205,z],[-188,z])
-// Gate 2 light framed roof, retaining the mapped parking link.
-for(let x of [-80,-69]){
- pillar(gates,x,50,3.12,.84)
- let side=x===-80?-1:1
- for(let j=1;j<=3;j++){
- pillar(gates,x+side*j*3.8,50);fence(gates,x+side*(j-1)*3.8,50,x+side*j*3.8,50)
- }
- for(let z of [48.5,51.5]){
- round(gates,white,x,2.22,z,.103,4.44)
- beam(gates,white,[x,2.67,z],[x-side*2.5,4.84,z],.082)
- }
-}
-for(let j=0;j<16;j++){
- const point=(i,z)=>[-81.5+.875*i,4.25+1.15*Math.sin(Math.PI*i/16),z]
- for(let z of [47.75,49.94,52.25])beam(gates,white,point(j,z),point(j+1,z),.089)
- let a=point(j,50),b=point(j+1,50),v=b[1]-a[1]
- part(gates,new T.BoxGeometry(Math.hypot(.875,v)+.01,.085,4.68).rotateZ(Math.atan2(v,.875)),light,a[0]+.4375,a[1]+v*.5+.12,50)
-}
-
-gates.position.set(-100.8,0,-10)
+// Gate 2 is built in gate2.mjs.
 
 
 // Garden approach and branching walks. Paths connect to the open bays under MYC.
@@ -1311,27 +1315,11 @@ for(let x of [-240,-236,-232,-228,-224,-220])box(gate,white,x,3.14,-74.31,.39,6.
 for(let x of [-124,-119,-114,-109,-104,-99,-94.5])box(food,white,x,4.389,-106.397,.179,.221,1.3)
 // The B-side road continues from the south junction towards Hope and the garden.
 const south=group('B_and_Gate_2_approach'), terracotta=brickSurface('Red promenade',[181,109,87],'#92857b')
+hedge([-166.07,6.19],[-166.07,34.92]);hedge([-163.6,35.365],[-152.4,35.365])
 for(let j=0;j<11;j++){
- let x=-168.52+j*6.05
- if(j>1){
- pillar(south,x,40.37,2.76,.63);fence(south,x-6.05,40.37,x,40.37,2.32)
- box(south,cream,x-3.025,.374,40.37,6.05,.73,.42)
- }
-}
-hedge([-166.07,6.19],[-166.07,34.92]);hedge([-165.97,35.365],[-139.57,35.365])
-for(let x=-133.6;x<-109.4;x+=4.34){
- box(south,steel,x,4.246,35.18,.117,.168,6.28)
- box(south,steel,x,2.194,37.115,.148,4.27,.155)
-}
-box(south,skyPane,-121.71,4.399,35.16,27.931,.134,6.423)
-for(let x of [-134.75,-131.01,-127.27,-123.53,-119.79,-116.05,-112.31,-108.57]){
- box(south,stone,x,2.323,33.183,.42,4.511,.82)
- box(south,glass,x+1.723,2.24,33.103,3.051,3.719,.51)
-}
-for(let j=0;j<16;j++){
  let z=-38.55+j*5.1
  pillar(south,-181.272,z,2.64,.58)
- if(j===15)continue
+ if(j===10)continue
  fence(south,-181.27,z,-181.27,z+5.1,2.2)
  box(south,cream,-181.264,.387,z+2.55,.349,.77,5.1)
 }
@@ -1343,7 +1331,7 @@ for(let i=0;i<8;i++){
  if(z<-15)continue
  for(let j=0;j<6;j++)box(south,walnut,-171.118-.3*j,4.083,z,.134,.133,5.111)
 }
-for(let h of [6.21,9.75,13.42]){
+for(let h of [5.35,8.95,12.55,16.15]){
  for(let j=0;j<11;j++){
  let z=-42.14+3.88*j
  box(south,light,-170.452,h-1.343,z,.9,.646,1.086)
@@ -1397,23 +1385,24 @@ for(let o of [...base.children]){
   }
  })
 }
-const detailing=group('Roadside_detail'),fixed=group('Site_steps'),portal=group('Gate_2_portal')
+const detailing=group('Roadside_detail'),fixed=group('Site_steps')
 // Southern parking courts. Keep OSM intersecting drives open at the ends of the rows.
 for(let x of [-171.8,-155.9,-137.77,-120.6,-103.66,-84.04,-68.61,-52.25,-36.18]){
  for(let z of [78.4,87.3,105,117,127,152,163,177,185]){
-  tree(x,z,8.6+rand()*6.2)
-  if(z<90||rand()>.57)foliage(garden,x,.177,z+.71,.78)
+  const gx=x===-155.9&&z<90?-163.6:x
+  tree(gx,z<79?z+1.6:z,8.6+rand()*6.2)
+  if(gx===x&&z<90||rand()>.57)foliage(garden,x,.177,z+.71,.78)
  }
  for(let [z0,count]of [[75.2,6],[102.7,10],[149.4,14]])for(let j=0;j<=count;j++)for(let side of [-1,1]){
   const u=x+3.74*side,z=z0+j*2.63
-  if(u < -183||u> -28||((x===-103.66||x===-120.6)&&z>119&&z<153))continue
+  if(x===-155.9&&z<92||u < -183||u> -28||((x===-103.66||x===-120.6)&&z>119&&z<153))continue
   box(detailing,'#d0caba',u,.133,z,4.79,.022,.084)
   if(j<count&&rand()<.267)vehicle(u,z+1.315,side*Math.PI/2)
  }
 }
 for(let x of [-70,-55,-31])tree(x,58.3,10.1+rand()*5)
 for(let x of [-160,-155,-150,-145,-140,-135,-130,-125,-120,-115,-110,-105]){
- if(x>=-155&&x<=-110)tree(x,53.28,8+rand()*3)
+ if(x>=-150&&x<=-110)tree(x,53.1,13.4+rand()*3)
 }
 for(let z of [17,26,35,44])tree(54.5,z,11.4)
 
@@ -1505,42 +1494,8 @@ function arrow(x,z,r,color){
 }
 arrow(52.9,-141.95,.411,white);arrow(56.03,-143.5,.411+Math.PI,white)
 arrow(54.72,-93,0,white);arrow(57.95,-93,Math.PI,white)
-arrow(20,-47,Math.PI/2,'#f2cd6e');arrow(-177.9,-14,0,cream);arrow(-173.97,-14,Math.PI,cream)
-// Portal spans two clear vehicle openings north of the outer curved shelter.
-const px=-175.53,pz=31.18,portalInk='#273337'
-for(let x of [px-4.35,px,px+4.35]){
- const w=x===px?1.18:.59
- box(portal,'#b1aea2',x,.247,pz,w,.241,6.47)
- for(let t of [-1,1])round(portal,'#b1aea2',x,.247,pz+3.235*t,w/2,.241,16)
- box(portal,portalInk,x,2.52,pz,.385,4.378,.614)
- for(let t of [-2.88,2.88]){
-  round(portal,iron,x,.783,pz+t,.094,.886,10)
-  for(let h of [.82,1.074])round(portal,gold,x,h,pz+t,.096,.092,10)
- }
-}
-box(portal,cream,px,.937,pz,1.11,1.24,3.07)
-box(portal,'#28454b',px,2.074,pz,1.099,1.265,3.037)
-for(let sx of [-1,1])for(let sz of [-1,0,1])box(portal,light,px+.552*sx,2.02,pz+sz*1.49,.048,1.36,.077)
-box(portal,iron,px,2.783,pz,1.387,.175,3.415)
-box(portal,portalInk,px,4.54,pz,10.49,.891,1.944)
-box(portal,'#4b5458',px,5.024,pz,10.66,.116,2.11)
-for(let dir of [-1,1]){
- placard(portal,'UPH',px,4.54,pz+.985*dir,1.92,.713,dir===1?0:Math.PI,portalInk,'#fff9ec')
- for(let v of [-1,1]){
-  let x=px+2.214*v,z=pz+dir*.996
-  box(portal,'#11191b',x,4.539,z,.873,.657,.08)
-  beam(portal,led,[x,4.785,z+.051*dir],[x,4.336,z+.051*dir],.043)
-  for(let j of [-1,1])beam(portal,led,[x,4.336,z+.051*dir],[x+.2*j,4.526,z+.051*dir],.045)
- }
-}
-for(let s of [-1,1]){
- let x=px+4.24*s,z=pz+s*2.08
- box(portal,iron,x,.928,z,.378,1.28,.448);box(portal,'#f6af3f',x,1.48,z,.39,.34,.462)
- let boom=group(s<0?'Gate2_boom_A':'Gate2_boom_B')
- boom.position.set(x,1.319+grade(px,pz),z)
- for(let j=0;j<12;j++)box(boom,j%2?'#e7e8df':'#cc4933',-s*(j+.5)*.282,0,0,.282,.108,.077)
-}
-portal.position.y=grade(px,pz)
+arrow(20,-47,Math.PI/2,'#f2cd6e');for(let [E,k] of [[ENTRY,-1],[EXIT,1]])for(let s of [-1,1])arrow(E.x+(k<0?-5.4:9.5),E.z+s*2.3,k<0?-Math.PI/2:Math.PI/2,'#e7c25e')
+arrow(-177.9,-14,0,cream);arrow(-173.97,-14,Math.PI,cream)
 // Deck parapets and supports keep the mapped overpass distinct from the through lanes.
 const bridgeGroup=group('Diponegoro_overpass')
 const deckPath=new T.CatmullRomCurve3([[116.44,-288.92],[110,-273],[102,-251],[95,-239],[87,-235],[77,-228],[67,-224],[54,-222],[-30.9,-223.7]].map(([x,z])=>new V3(x,0,z))).getSpacedPoints(119)
@@ -1557,13 +1512,14 @@ for(let [x,z] of [[97,-242.8],[68,-224.5],[49,-222],[30,-222.5]]){
  if(h>.5)box(bridgeGroup,'#a39e93',x,h/2+grade(x,z),z,1.061,h,3.98)
 }
 // Street and entrance details use the same frame as the site surfaces.
+addGate2({T,grade,group,part,box,bar,beam,round,oval,placard,pillar,fence,tree,foliage,planter,garden,vehicle,canvasTex,uphMark,fill,led,lampWhite,brickSurface,mortar,white,light,steel,iron,stone,gray,cream,detailing})
 addPaddock({T,grade,group,box,part,bar,beam,round,oval,white,light,steel,iron,stone,glass,polished,lampWhite,tree,foliage,garden,vehicle,canvasTex,uphMark,fill,detailing})
 addBuildingC({T,group,box,bar,part,beam,round,oval,white,light,steel,iron,stone,polished,lampWhite,planter,textureBox,quartz,slate,ivory,mortar,raisedLetters,canvasTex,emblem,placard,foliage,garden,grade,vehicle,skyPane,walnut,brickSurface})
 poolGalleries({T,get,group,box,beam,round,textureBox,quartz,slate,white,cream,light,iron,steel,polished,glass,annex,lampWhite})
 // Slopes apply to ground detail only. Higher architectural elements retain level floors.
 for(const [g,byMat]of cache){
  let offset=g.position
- if(g===gate||g===gates){g.position.y+=grade(g===gate?-230:-175,g===gate?-90:40);continue}
+ if(g===gate){g.position.y+=grade(-230,-90);continue}
  if([paving,south,detailing,garden,cars,sport].includes(g))for(let [m,arr]of byMat)for(let geo of arr){
   geo.computeBoundingBox()
   const center=geo.boundingBox.getCenter(new V3()).add(offset)
@@ -1610,8 +1566,12 @@ clearance('Gate 1 north arch',[-235.7,-99.15],[-227,-99.15],.59,2.24)
 clearance('Gate 1 south arch',[-235.7,-79.65],[-227,-79.65],.59,2.24)
 clearance('Court to Paddock',[-90.54,-106.6],[-90.54,-191.6],.54,2.22)
 clearance('Court to Food Junction',[-90.54,-127.1],[-100.73,-127.1],.25,2.05)
-clearance('Gate 2 left lane above barrier',[-177.82,52.7],[-177.82,26],1.06,3)
-clearance('Gate 2 right lane above barrier',[-173.24,52.7],[-173.24,26],1.06,3)
+for(let [n,E] of [['entry',ENTRY],['exit',EXIT]])for(let s of [-1,1])clearance('Gate 2 '+n+' lane '+(s<0?'north':'south')+' above barrier',[E.x-6.5,E.z+s*2.42],[E.x+6.5,E.z+s*2.42],1.06,3)
+clearance('Matahari lane west',[-178.2,44],[-178.2,18],1.06,3)
+clearance('Matahari lane east',[-174,44],[-174,18],1.06,3)
+clearance('Walk in at B corner',[-174,36.3],[-168.4,36.3],.8,2.2)
+clearance('Car park gate in',[-150.1,64],[-150.1,84],1.06,3)
+clearance('Car park gate out',[-155.7,64],[-155.7,84],1.06,3)
 clearance('Garden left branch',[-76.6,-91.1],[-68.5,-91.1],.42,2)
 clearance('Garden right branch',[-76.5,-83.02],[-65.2,-83.02],.44,2)
 for(let side of [-1,1]){
