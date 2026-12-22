@@ -99,6 +99,7 @@ let places=[
  ['Supermall Karawaci',[-180,120,-330],[-560,10,-130],50],
  ['Toll road and woods',[330,90,-330],[-120,0,-520],55],
  ['Situ Kelapa Dua',[250,120,180],[650,0,560],52],
+ ['Dirt road and vegetable plots',[330,70,190],[215,0,10],55],
  ['District plan',[-120,600,-40],[-120,0,-40],37,'plan',.16]
 ]
 for(let v of places)if(v[1][1]<8){

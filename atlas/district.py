@@ -1,11 +1,14 @@
-"""Lippo Karawaci around the campus. Run from this folder after paving.py (numpy, Pillow, Shapely >=2.1).
+"""Lippo Karawaci around the campus. Run from this folder after paving.py and groundcover.py (numpy, scipy, Pillow, Shapely >=2.1).
 Reads district_osm.json (OpenStreetMap extract, ODbL) and site.bin, writes district.bin + district.json for district.mjs.
 Everything is metres in the campus working frame (x east, z south, +19 degrees), heights relative to grade()."""
 import json, math
 import numpy as np, shapely as S
 from shapely import Point, LineString as L, Polygon as G, box as B
 from shapely.ops import polygonize, linemerge
-from grid import local, pts as OLD_NODES, features as old_features
+from PIL import Image
+from grid import local, features as old_features
+from groundcover import BOX
+import features as F
 
 rng = np.random.default_rng(19)
 data = json.load(open('district_osm.json'))['elements']
@@ -13,19 +16,11 @@ EDGE = dict(e=-180, n=0, rx=1620, ry=1300)          # drawn ellipse: metres east
 CA, SA = math.cos(math.radians(19)), math.sin(math.radians(19))
 def en(e, n): return CA*e - SA*n, -SA*e - CA*n       # same transform as grid.local
 def poly_en(p): return G([en(*q) for q in p])
-def sat(p): return poly_en([((x-750)*2.4, (750-y)*2.4) for x, y in p])
 a = np.linspace(0, 2*np.pi, 181)[:-1]
 AREA = poly_en([(EDGE['e']+EDGE['rx']*math.cos(t), EDGE['n']+EDGE['ry']*math.sin(t)) for t in a])
 NEAR = B(-344, -344, 344, 344)                       # grade() is zero outside this box
 R = B(-442, -422, 443, 435)                          # extent of the hand-built road network in paving.py
 
-# Woodland that OpenStreetMap leaves out, outlined by eye against satellite imagery (approximate).
-WOODS = [sat(p) for p in [
-    [(618,540),(870,562),(955,566),(932,684),(850,668),(790,652),(700,612),(640,585)],
-    [(600,985),(655,1000),(706,1045),(712,1172),(640,1190),(588,1155)],
-    [(977,412),(1042,422),(1040,520),(975,512)],
-    [(215,498),(418,518),(418,600),(345,600),(338,548),(230,545)],
-    [(530,750),(585,745),(600,870),(560,890),(530,860)]]]
 # Heights where OpenStreetMap has none (estimates, metres)
 HEIGHT = {'Supermall Karawaci': 20, 'Hypermart': 13, 'Siloam Hospital Lippo Village': 28}
 
@@ -101,12 +96,9 @@ print('roads', round(road.area), 'raised', round(raised.area), [t.get('name', i)
 
 # ---- land. Lawn level sits just under the campus grass (.052) so the two meet without a step.
 water = union([area(e) for e in tagged(natural=['water'], landuse=['reservoir'])])
-golf = union([area(e) for e in tagged(leisure=['golf_course'])])
-wood = union([area(e) for e in tagged(natural=['wood'], landuse=['forest', 'orchard'])] + WOODS)
-park = union([area(e) for e in tagged(leisure=['park', 'garden'], landuse=['grass', 'greenery', 'cemetery', 'greenfield'], natural=['grassland'])])
-pitch = union([area(e) for e in tagged(leisure=['pitch'])])
+water = water | G(F.POND).buffer(1.5).buffer(-1.5)
 pools = union([area(e) for e in tagged(leisure=['swimming_pool'])])
-lots = union([area(e) for e in tagged(amenity=['parking'])])
+pitch = union([area(e) for e in tagged(leisure=['pitch'])])
 
 # ---- buildings
 homes = []
@@ -134,15 +126,9 @@ def add(name, mat, g, y):
 add('District_roads', 'road', road, .126)
 add('District_pools', 'pool', pools, .08)
 add('District_water', 'water', water, -.55)
-add('District_parking', 'lot', lots, .1)
-add('District_pitches', 'pitch', pitch, .07)
-add('District_golf', 'golf', golf, .05)
-add('District_woods_floor', 'wood', wood, .045)
-add('District_parks', 'park', park, .05)
-# paved ground close to buildings, open grass elsewhere
-urban = foot.buffer(13, quad_segs=2).buffer(-5, quad_segs=2)
-add('District_built_ground', 'urban', urban, .05)
-add('District_open_ground', 'open', AREA, .048)
+# everything else is one surface; its colours come from ground_near.jpg and ground_far.jpg (ground_paint.py)
+add('District_ground_near', 'groundnear', NEAR, .048)
+add('District_ground_far', 'groundfar', AREA, .048)
 
 # ---- mesh packing
 buf = bytearray(); meshes = []
@@ -279,45 +265,38 @@ for g, e in homes:
 for m, (v, i, uv) in W.items(): pack('District_buildings_'+m, m, v, i, uv or None)
 print('buildings', len(homes), 'towers', towers, flush=True)
 
-# trees
-bad = S.union_all([taken_g for _, m, taken_g, _ in layers if m in ('road', 'water', 'pool', 'lot', 'pitch')] + [raised])
-bad = S.union_all([bad.buffer(1.6, quad_segs=1), foot.buffer(1.8, quad_segs=1), COVER.buffer(1, quad_segs=1), campus, *kept]); S.prepare(bad)
-def scatter(g, per):
-    n = int(g.area/per)
-    if not n: return np.zeros((0, 2))
-    x0, z0, x1, z1 = g.bounds; S.prepare(g); out = np.zeros((0, 2))
-    while len(out) < n:
-        p = rng.random((n*3, 2))*[x1-x0, z1-z0]+[x0, z0]; out = np.vstack([out, p[S.contains(g, S.points(p))]])
-    return out[:n]
-L_ = {m: g for _, m, g, _ in layers}
-groups = [(scatter(L_['wood'], 96), 12, 21), (scatter(L_['golf'], 620), 8, 15), (scatter(L_['park'], 330), 7, 13),
-          (scatter(L_['open'], 520), 7, 15), (scatter(L_['urban'], 900), 5, 10)]
-row = []                                               # street trees on the main local roads
-for i, l, t in flat:
-    if t['highway'] not in ('tertiary', 'primary', 'secondary', 'tertiary_link'): continue
-    for s in (-1, 1):
-        o = l.offset_curve(s*(width(t)/2+2.6))
-        for part in S.get_parts(o): row += [part.interpolate(q).coords[0] for q in np.arange(4, part.length, 15) if rng.random() < .62]
-groups.append((np.array(row), 8, 14))
-P = np.vstack([np.column_stack([p, lo+(hi-lo)*rng.random(len(p))]) for p, lo, hi in groups if len(p)])
-P = P[~S.intersects(bad, S.points(P[:, :2])) & S.contains(AREA, S.points(P[:, :2]))]
-f = (1+5**.5)/2
-ico = np.array([(-1, f, 0), (1, f, 0), (-1, -f, 0), (1, -f, 0), (0, -1, f), (0, 1, f), (0, -1, -f), (0, 1, -f), (f, 0, -1), (f, 0, 1), (-f, 0, -1), (-f, 0, 1)])/math.hypot(1, f)
-ICO = np.array([(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)])
-crowns = [[], [], [], []]; trunks = []
-for x, z, h in P:
-    near = math.hypot(x, z+60) < 560
+# trees stand where the ground-cover map shows canopy, spaced by how deep inside the canopy they are
+bad = S.union_all([g for _, m, g, _ in layers if m in ('road', 'water', 'pool')] + [raised, pitch] + [G(p) for p, k in F.BEDS] + [G(F.HELI_YARD)])
+bad = S.union_all([bad.buffer(1.4, quad_segs=1), foot.buffer(1.6, quad_segs=1), COVER.buffer(1, quad_segs=1), campus, *kept]); S.prepare(bad); S.prepare(AREA)
+from scipy.ndimage import distance_transform_edt
+def canopy(which, keep):
+    x0, z0, x1, z1, W_ = BOX[which]; st = (x1-x0)/W_; m = np.asarray(Image.open(f'groundcover_{which}.png')) == 1
+    d = distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1]*st; k = rng.permutation(np.argwhere(d > 1.3))[:, ::-1]
+    p = (k+rng.random(k.shape))*st+[x0, z0]; ok = keep(p); return p[ok], d[k[ok][:, 1], k[ok][:, 0]]
+inner = lambda p: (abs(p) < 344).all(1)
+cand = [canopy('near', inner), canopy('far', lambda p: ~inner(p))]
+p, depth = np.vstack([c[0] for c in cand]), np.concatenate([c[1] for c in cand])
+sel = rng.permutation(len(p)); p, depth = p[sel], depth[sel]
+gap = np.where(depth > 15, 9.4, np.where(depth > 5, 8.8, 8)); grid = {}; pick = []
+for i, ((x, z), g) in enumerate(zip(p.tolist(), gap.tolist())):          # random points kept at least `gap` apart
+    a, b = int(x//12), int(z//12)
+    if any((x-u)**2+(z-v)**2 < g*g for q in (a-1, a, a+1) for w in (b-1, b, b+1) for u, v in grid.get((q, w), ())): continue
+    grid.setdefault((a, b), []).append((x, z)); pick.append(i)
+P, depth = p[pick], depth[pick]
+ok = ~S.intersects(bad, S.points(P)) & S.contains(AREA, S.points(P)); P, depth = P[ok], depth[ok]
+tall = np.where(depth > 15, 13+8*rng.random(len(P)), np.where(depth > 5, 9+7*rng.random(len(P)), 5.5+4.5*rng.random(len(P))))
+crowns = [[], [], [], []]; trunks = []                 # one row per instance: x, y, z, width, height, depth, turn
+for (x, z), h, dp in zip(P, tall, depth):
+    near = math.hypot(x, z+60) < 560; a = rng.random()*6.28
     for k in range(2 if near else 1):
-        w = h*(.27+.1*rng.random())*(1 if not near else .86); a = rng.random()*6.28; o = h*.13 if near else 0; b = rng.random()*6.28
-        q = ico*[w, h*(.25+.07*rng.random()), w*(.85+.3*rng.random())]
-        q = np.column_stack([q[:, 0]*math.cos(b)-q[:, 2]*math.sin(b), q[:, 1], q[:, 0]*math.sin(b)+q[:, 2]*math.cos(b)])
-        crowns[rng.integers(4)].append(q+[x+o*math.cos(a+k*3.1), h*(.68+.06*k), z+o*math.sin(a+k*3.1)])
-    r = h*.022; 
-    if near or not S.contains(L_['wood'], Point(x, z)): trunks.append(np.array([(x+r*math.cos(q), y, z+r*math.sin(q)) for y in (-.3, h*.55) for q in (0, 2.09, 4.19)]))
-for k, c in enumerate(crowns): pack(f'District_trees_{k+1}', f'leaf{k+1}', np.concatenate(c), (np.arange(len(c))[:, None, None]*12+ICO).ravel())
-TR = np.array([(0, 3, 1), (1, 3, 4), (1, 4, 2), (2, 4, 5), (2, 5, 0), (0, 5, 3)])
-pack('District_trees_trunks', 'trunk', np.concatenate(trunks), (np.arange(len(trunks))[:, None, None]*6+TR).ravel())
-print('trees', len(P), 'triangles', sum(m['i'][1] for m in meshes)//3, 'MB', round(len(buf)/1e6, 1))
+        w = h*(.29+.09*rng.random())*(.88 if near else 1.04)*(1.2 if dp > 15 else 1); o = h*.13 if near else 0
+        crowns[rng.integers(4)].append((x+o*math.cos(a+k*3.1), h*(.68+.06*k), z+o*math.sin(a+k*3.1), w, h*(.25+.07*rng.random()), w*(.85+.3*rng.random()), rng.random()*6.28))
+    if near or dp < 6: trunks.append((x, 0, z, h*.022, h*.55, h*.022, a))
+def instances(name, mat, rows):
+    v = np.asarray(rows, '<f4').round(2); meshes.append(dict(name=name, mat=mat, inst=[len(buf), v.size])); buf.extend(v.tobytes())
+for k, c in enumerate(crowns): instances(f'District_trees_{k+1}', f'leaf{k+1}', c)
+instances('District_trees_trunks', 'trunk', trunks)
+print('trees', len(P), 'triangles', sum(m['i'][1] for m in meshes if 'i' in m)//3+sum(map(len, crowns))*20+len(trunks)*6, 'MB', round(len(buf)/1e6, 1))
 open('district.bin', 'wb').write(buf); json.dump(meshes, open('district.json', 'w'))
 for e in data:                                         # label anchors for app.js
     if e['t'].get('name') in ('Supermall Karawaci', 'Imperial Klub Golf', 'Siloam Hospital Lippo Village', 'Benton Junction', 'Masjid Lippo Karawaci', 'RS Qadr Islamic Village', 'Universitas Guna Dharma', 'SMA Islamic Village'):

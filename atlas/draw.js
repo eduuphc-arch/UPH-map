@@ -101,6 +101,21 @@ function loop(t){
  }
  requestAnimationFrame(loop)
 }
+// Fine grain on the painted ground near the camera, where the painting alone (0.3 to 1 m per pixel) would look soft.
+function closeUp(m){
+ if(m.userData.closeUp)return;m.userData.closeUp=true
+ const span=m.name.endsWith('near')?'vec2(688.,688.)':'vec2(3188.,2680.)'
+ m.customProgramCacheKey=()=>'closeUp '+span
+ m.onBeforeCompile=s=>{
+ s.fragmentShader=s.fragmentShader.replace('void main() {',`float gh(vec2 p){p=mod(p,512.);vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y)-.5;}
+void main() {`).replace('#include <map_fragment>',`#include <map_fragment>
+{vec2 w=vMapUv*${span};float px=sqrt(length(dFdx(w))*length(dFdy(w)));
+float green=smoothstep(.0,.06,diffuseColor.g-max(diffuseColor.r,diffuseColor.b));
+float k=gn(w*1.7)*.16*(1.-smoothstep(.15,.5,px))+gn(w*vec2(9.,6.))*(.18+.26*green)*(1.-smoothstep(.04,.16,px))+gn(w*vec2(38.,24.))*(.22+.46*green)*(1.-smoothstep(.012,.05,px));
+diffuseColor.rgb*=1.+k;diffuseColor.rg+=green*vec2(.03,.015)*gn(w*3.1)*(1.-smoothstep(.08,.3,px));}`)
+ }
+}
 async function load(){
  // Standalone page: the model is embedded. Web build: it sits beside the page in model.txt (see build.cjs).
  const packed='__PACKED__'
@@ -113,7 +128,8 @@ async function load(){
  model.traverse(n=>{
  if(n.isMesh){
  if(n.material.map)n.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
- n.castShadow=n.parent.name!=='Site_works'&&!n.material.transparent&&!/^(road|pitch|paving|herring|asphalt|ground|track|grass|pavers)$/.test(n.material.name);n.receiveShadow=true
+ if(n.material.name.startsWith('District_ground'))closeUp(n.material)
+ n.castShadow=n.parent.name!=='Site_works'&&!n.name.startsWith('District_ground')&&!n.material.transparent&&!/^(road|pitch|paving|herring|asphalt|ground|track|grass|pavers)$/.test(n.material.name);n.receiveShadow=true
  }
  if(/^tree_|^Planting$/.test(n.name))layers.trees.push(n)
  if(/^(bldg_(w(?!66105403)|menara|benton|masjid)|Context_planting)/.test(n.name)&&n.parent?.name==='OSM_base'||/^(Context_planting|bldg_w87804788[12]_crown)$/.test(n.name))layers.context.push(n)

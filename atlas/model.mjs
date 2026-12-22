@@ -1585,7 +1585,7 @@ for(const [g,list] of cache){
  }
 }
 
-addDistrict({T,root,base,group,surface,tile,fill,speckle,glassGrad,turf:finishes.grass[0]})
+addDistrict({T,root,base,group,surface,tile,fill,speckle,glassGrad})
 // Checks are in the working frame immediately before reorientation for export.
 root.updateMatrixWorld(true)
 const checks=[]
