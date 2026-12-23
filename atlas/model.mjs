@@ -6,6 +6,7 @@ import {addBuildingC} from './building-c.mjs'
 import {makeGround} from './ground.mjs'
 import {addDistrict} from './district.mjs'
 import {grade,levels,bridgeLift} from './profile.mjs'
+import {eagleParts,eagleBase} from './eagle.mjs'
 // Bake the repository's procedural materials into an editable, self-contained glTF.
 import * as THREE from 'three'
 import fs from 'node:fs'
@@ -871,55 +872,23 @@ const universityMap=canvasTex('Universitas Pelita Harapan',1280,400,(c,w,h)=>{
 universityMap.wrapS=universityMap.wrapT=T.ClampToEdgeWrapping
 const courtIdentity=new T.MeshStandardMaterial({map:universityMap,alphaTest:.36,roughness:.56})
 courtIdentity.name='UPH_University_lockup'
-// Eagle on the lawn. The comparison is conservative, using the entire bed's circumcircle.
+// Eagle on the lawn (eagle.mjs). The bed follows the photographs and gives way where a path comes close.
+// Relief maps come with their own tangents; vertices without a usable texture direction get any one across the normal.
+function tangents(g){g.normalizeNormals();g.computeTangents();const t=g.attributes.tangent,n=g.attributes.normal,a=new V3(),b=new V3();for(let i=0;i<t.count;i++){a.fromBufferAttribute(t,i);if(!(a.length()>.9&&a.length()<1.1)){b.fromBufferAttribute(n,i);a.set(0,1,0).cross(b);if(a.lengthSq()<1e-4)a.set(1,0,0);a.normalize()}t.setXYZW(i,a.x,a.y,a.z,t.getW(i)<0?-1:1)}}
 const eagle=group('Eagle_garden'),ex=-70,ez=-86.97
-const margin=clearAt(ex,ez)-Math.hypot(1.49,1.49)
-if(margin<.25)throw Error('Paving too close to eagle bed: '+margin)
-console.log('Eagle minimum clear grass in metres',margin)
-box(eagle,'#eee8d9',ex,.175,ez,2.85,.12,2.85)
-for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++){
- if((Math.abs(i)<3&&Math.abs(j)<3)||Math.abs(i)+Math.abs(j)>15)continue
- oval(eagle,['#e7e4d6','#d9d2bd','#f6f1e9'][Math.floor(rand()*3)],ex+i*.168+rand()*.038-.019,.222,ez+j*.168+rand()*.03-.015,.094+rand()*.021,.049+rand()*.054,.11,rand()*.55,0,0)
+for(let i=0;i<1580;i++)rand() // draws of the earlier statue, so that later planting stays where it was
+let margin=9
+{
+ const want=a=>1.72+.30*Math.abs(Math.sin(a))+.07*Math.sin(a*3+1)+.05*Math.sin(a*5+.6),fit=[]
+ for(let i=0;i<64;i++){const a=i/64*2*Math.PI;let r=want(a);while(r>1.05&&clearAt(ex+Math.cos(a)*r,ez+Math.sin(a)*r)<.27)r-=.02;fit.push(r)}
+ for(let k=0;k<3;k++){const was=[...fit];for(let i=0;i<64;i++)fit[i]=Math.min(was[i],(was[(i+63)%64]+was[i]*2+was[(i+1)%64])/4)}
+ fit.forEach((r,i)=>{const a=i/64*2*Math.PI;margin=Math.min(margin,clearAt(ex+Math.cos(a)*r,ez+Math.sin(a)*r))})
+ if(margin<.25)throw Error('Paving too close to eagle bed: '+margin)
+ console.log('Eagle minimum clear grass in metres',margin,'bed reach',Math.min(...fit).toFixed(2),Math.max(...fit).toFixed(2))
+ const reach=a=>{const x=(a/(2*Math.PI)*64+128)%64,i=Math.floor(x);return fit[i]+(fit[(i+1)%64]-fit[i])*(x-i)}
+ const bird=eagleParts(T,canvasTex)
+ for(const [geo,m] of [...bird.bird,...eagleBase(T,canvasTex,bird.rnd,reach)]){geo.translate(ex,.2,ez);if(m.normalMap)tangents(geo);const o=new T.Mesh(geo,m);o.name=m.name.replace(/ /g,'_');eagle.add(o)}
 }
-const brass=new T.MeshStandardMaterial({color:'#e9b347',roughness:.31,metalness:.5})
-const patina=new T.MeshStandardMaterial({color:'#443b31',roughness:.39,metalness:.54})
-const bronze=new T.MeshStandardMaterial({color:'#75583d',roughness:.43,metalness:.49})
-for(let i=0;i<20;i++){
- let a=2*Math.PI*i/20,h=.43+.95*(Math.cos(a*5)*.28+rand()*.66+.1)
- let x=ex+.88*Math.cos(a),z=ez+.88*Math.sin(a)
- box(eagle,brass,x,.2+h*.5,z,.138,h,.134,a)
-}
-for(let a of [0,2.09,4.18]){
- let x=ex-1.246*Math.cos(a),z=ez+1.243*Math.sin(a)
- round(eagle,iron,x,.286,z,.134,.115);round(eagle,white,x,.352,z,.104,.026)
-}
-mortar(eagle,ex,1.4,ez,1.03,2.36,1.03)
-for(let y of [.49,2.56]){box(eagle,brown,ex,y,ez,1.16,.112,1.16);box(eagle,walnut,ex,y+.073,ez,1.075,.05,1.075)}
-box(eagle,polished,ex-.54,1.89,ez,.061,.72,.69)
-for(let j=0;j<8;j++)box(eagle,steel,ex-.574,2.066-j*.052,ez,.009,.012,j%4===0?.265:.466)
-for(let z of [-.28,.28])for(let y of [1.62,2.16])oval(eagle,bronze,ex-.581,y,ez+z,.014,.02,.02)
-round(eagle,patina,ex,2.72,ez,.351,.147,10,.281)
-let branch=new T.CatmullRomCurve3([[0,2.72,0],[.07,2.9,.14],[.05,3.12,-.12],[0,3.34,-.03]].map(p=>new V3(...p)))
-part(eagle,new T.TubeGeometry(branch,14,.094,8,false),bronze,ex,0,ez)
-oval(eagle,patina,ex,3.465,ez,.234,.388,.21,0,.42,2)
-oval(eagle,bronze,ex-.197,3.76,ez,.162,.147,.132,0,0,2)
-beam(eagle,bronze,[ex-.306,3.791,ez],[ex-.48,3.743,ez],.082,.032)
-beam(eagle,bronze,[ex-.48,3.75,ez],[ex-.471,3.676,ez],.036,.01)
-for(let s of [-1,1]){
- oval(eagle,iron,ex-.269,3.81,ez+s*.108,.027,.024,.027)
- beam(eagle,bronze,[ex-.061,3.33,ez+.11*s],[ex-.077,3.258,ez+.128*s],.041)
- let outline=new T.Shape()
- let pts=[[.07,3.49],[.28,3.82],[.68,3.99],[.91,4.2],[.86,3.88],[.62,3.57],[.22,3.41]]
- pts.forEach(([t,y],i)=>i?outline.lineTo(s*t,y):outline.moveTo(s*t,y));outline.closePath()
- part(eagle,new T.ExtrudeGeometry(outline,{depth:.085,bevelEnabled:false}),patina,ex+.067,0,ez,west)
- for(let j=0;j<10;j++){
- let u=j/9
- let a=[ex-.021,3.46+u*.38,ez+s*(.16+u*.37)]
- let b=[ex+.048,3.55+.748*u,ez+s*(.55+u*.52+.121*Math.sin(u*Math.PI))]
- beam(eagle,j%3===0?bronze:patina,a,b,.077,.015)
- }
-}
-for(let j=-2;j<=2;j++)beam(eagle,patina,[ex+.1,3.41,ez+.035*j],[ex+.44,3.042,ez+.116*j],.063,.027)
 
 
 // 101827, 02:32 to 03:52. Keep a continuous pedestrian passage at ground level.

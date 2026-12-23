@@ -2,7 +2,7 @@
 
 Lippo Karawaci · 17 December 2026
 
-Open **UPH-Campus-V5.html** in desktop Chrome or Edge. The entire model is embedded for offline use. Click the current view name at the bottom to search 71 camera presets. The numbers printed on **UPH-V5-Review.jpg** match the list. The **Views** folder contains individual 1920 × 1080 exports.
+Open **UPH-Campus-V5.html** in desktop Chrome or Edge. The entire model is embedded for offline use. Click the current view name at the bottom to search 72 camera presets. The numbers printed on **UPH-V5-Review.jpg** match the list. The **Views** folder contains individual 1920 × 1080 exports.
 
 ## Daylight, plants and water (22 December 2026)
 
@@ -95,6 +95,14 @@ The most useful measurements for recalibration would be the vertical difference 
 - The earlier terrain pass compared road and building locations against Esri World Imagery. That pass used Mapzen Terrain Tiles and Copernicus GLO-30 (S07 E106) only to review broad changes. The coarse products respond to vegetation and building roofs, so the campus mesh uses editable estimated grades. The attempted DEMNAS samples returned unusable extreme values and were discarded. Source imagery, terrain rasters and personal videos are excluded from this archive.
 - The south and rear parking courts, tree islands, surrounding development and overpass details have less photographic coverage. The bridge approaches follow OSM layer information with an estimated deck rise. White and yellow markings, tree spacing, vehicles and drainage covers are illustrative. 
 
+
+## Eagle statue
+
+The monument is built in `eagle.mjs`. Three photographs were solved for their camera positions against the brick pillar, and the bird's landmarks (bill, wing fingers, tail, talons, branch, rock) were measured from them, mostly to within about 5 cm of each other. View 72, **Eagle statue**, is a close look.
+
+- **From the photographs:** pose, heading (west, over the plaque), wing outline, the raised right foot, the branch and stepped base, the plaque text, and the posts on the west, north and south sides.
+- **From walkthrough 100401 (3:38–3:46):** the posts on the east side and the shape of the pebble bed.
+- **Estimated:** overall scale, from a pillar width of 0.92 m (about 4.7 m to the wing tips); the back of the bird, which no photograph shows closely; individual small feathers and pebbles.
 
 ## Model checks
 

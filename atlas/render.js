@@ -77,25 +77,35 @@ float pcss(sampler2D m,vec3 c,vec4 k,vec2 dz,float rot,float nb,float nf){
  float search=max(1.7/k.x,3.*k.z),zb=0.,hit=0.;
  for(float i=0.;i<nb;i++){vec2 o=disk(i,nb,rot)*search;float d=unpackRGBAToDepth(texture2D(m,c.xy+o));if(d<c.z+dot(o,dz)){zb+=d;hit++;}}
  if(hit<.5)return 1.;
+#ifdef FINE
+ float r=clamp((c.z-zb/hit)*k.y*.03/k.x,2.8*k.z,max(search,2.8*k.z)),s=0.;
+#else
  float r=clamp((c.z-zb/hit)*k.y*.021/k.x,1.25*k.z,search),s=0.;
+#endif
  for(float i=0.;i<nf;i++){vec2 o=disk(i,nf,rot+1.7)*r;s+=step(c.z+dot(o,dz),unpackRGBAToDepth(texture2D(m,c.xy+o)));}
  return s/nf;
 }
 vec2 planeBias(vec3 c,vec4 k){
-#ifdef FOLIAGE
+#if defined(FOLIAGE) || defined(FINE)
  return vec2(0.);
 #else
  vec3 a=dFdx(c),b=dFdy(c);float det=a.x*b.y-a.y*b.x;if(abs(det)<1e-14)return vec2(0.);
  vec2 g=vec2(b.y*a.z-a.y*b.z,a.x*b.z-b.x*a.z)/det;float lim=3.*k.x/k.y;return clamp(g,-lim,lim);
 #endif
 }
+// FINE: parts smaller than the shadow map's cells keep others' shade but do not shade themselves.
+#ifdef FINE
+#define NEAR_BIAS .34
+#else
+#define NEAR_BIAS .045
+#endif
 float sunShadow(){
  if(uShadowOn<.5)return 1.;
  vec3 n=vDirectionalShadowCoord[1].xyz,f=vDirectionalShadowCoord[0].xyz;
  vec2 gn=planeBias(n,uCasc[1]),gf=planeBias(f,uCasc[0]);
  float rnd=ign(gl_FragCoord.xy),rot=rnd*6.2831853,nb=uTaps>.5?12.:6.,nf=uTaps>.5?20.:9.;
  vec2 e=abs(n.xy-.5);float edge=max(e.x,e.y);
- if(uCasc[1].w>.5&&edge<mix(.42,.48,rnd)&&n.z<1.)return pcss(directionalShadowMap[1],n-vec3(0,0,.045/uCasc[1].y),uCasc[1],gn,rot,nb,nf);
+ if(uCasc[1].w>.5&&edge<mix(.42,.48,rnd)&&n.z<1.)return pcss(directionalShadowMap[1],n-vec3(0,0,NEAR_BIAS/uCasc[1].y),uCasc[1],gn,rot,nb,nf);
  e=abs(f.xy-.5);if(max(e.x,e.y)>.495||f.z>1.)return 1.;
  return pcss(directionalShadowMap[0],f-vec3(0,0,.30/uCasc[0].y),uCasc[0],gf,rot,nb,nf);
 }
@@ -187,7 +197,9 @@ float bumpH=0.,roughAdd=0.;
  else{float stain=smoothstep(.55,.85,b.b+(c.b-.4)*.5);macro-=stain*.16;roughAdd-=stain*.12;}
  float lum=dot(diffuseColor.rgb,vec3(.3,.6,.1));
  diffuseColor.rgb*=max(0.,1.+(macro+grain)*uDetail);
+ #ifndef RELIEF   // RELIEF: the surface brings its own normal map or sculpted detail
  bumpH=(lum*.05+(a.g-.5)*.006)*(1.-glassy);
+ #endif
 #endif
 }
 `

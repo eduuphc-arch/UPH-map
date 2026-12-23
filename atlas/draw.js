@@ -109,6 +109,7 @@ function dress(m){
  if(dressed.has(m))return;dressed.add(m)
  if(m.name.startsWith('District_ground'))patch(m,{GROUND_PAINT:m.name.endsWith('near')?'vec2(688.,688.)':'vec2(3188.,2680.)'})
  else if(/^(water|District_water|District_pool)$/.test(m.name)){m.transparent=false;m.opacity=1;m.roughness=.9;m.metalness=0;patch(m,{WATER:1,WAVE:m.name==='District_water'?'.6':'.10'})}
+ else if(m.name.startsWith('Eagle '))patch(m,/pillar/.test(m.name)?{RELIEF:1}:{SIGN:1,FINE:1,RELIEF:1})
  else patch(m,/sign|logo|text|label|eagle|decal|arrow/i.test(m.name)?{SIGN:1}:{})
 }
 async function load(){
