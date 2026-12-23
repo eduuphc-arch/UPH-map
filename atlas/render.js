@@ -75,14 +75,14 @@ vec2 disk(float i,float n,float a){float r=sqrt((i+.5)/n),t=i*2.39996323+a;retur
 // Percentage-closer soft shadows: average the occluder distance, then widen the filter with it.
 float pcss(sampler2D m,vec3 c,vec4 k,vec2 dz,float rot,float nb,float nf){
  float search=max(1.7/k.x,3.*k.z),zb=0.,hit=0.;
- for(float i=0.;i<nb;i++){vec2 o=disk(i,nb,rot)*search;float d=unpackRGBAToDepth(texture2D(m,c.xy+o));if(d<c.z+dot(o,dz)){zb+=d;hit++;}}
+ for(float i=0.;i<nb;i++){vec2 o=disk(i,nb,rot)*search;float d=unpackRGBAToDepth(textureLod(m,c.xy+o,0.));if(d<c.z+dot(o,dz)){zb+=d;hit++;}}
  if(hit<.5)return 1.;
 #ifdef FINE
  float r=clamp((c.z-zb/hit)*k.y*.03/k.x,2.8*k.z,max(search,2.8*k.z)),s=0.;
 #else
  float r=clamp((c.z-zb/hit)*k.y*.021/k.x,1.25*k.z,search),s=0.;
 #endif
- for(float i=0.;i<nf;i++){vec2 o=disk(i,nf,rot+1.7)*r;s+=step(c.z+dot(o,dz),unpackRGBAToDepth(texture2D(m,c.xy+o)));}
+ for(float i=0.;i<nf;i++){vec2 o=disk(i,nf,rot+1.7)*r;s+=step(c.z+dot(o,dz),unpackRGBAToDepth(textureLod(m,c.xy+o,0.)));}
  return s/nf;
 }
 vec2 planeBias(vec3 c,vec4 k){
@@ -274,7 +274,7 @@ vec3 vpos(vec2 uv){vec4 q=uProjInv*vec4(vec3(uv,texture2D(tDepth,uv).r)*2.-1.,1.
 const rt=(w,h,o={})=>new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthBuffer:false,...o})
 
 export function createRenderer({renderer,scene,sun,sunNear}){
- const gl=renderer.getContext(),ok=!!gl.getExtension('EXT_color_buffer_float')
+ const gl=renderer.getContext();let ok=!!gl.getExtension('EXT_color_buffer_float')
  U.uNoise.value=noiseTexture();U.uGround.value=black
  const q={level:'high',scale:1,frames:40,samples:4,ao:true,shafts:true,reflect:.75}
  const LEVELS={high:{dpr:2,frames:40,samples:4,ao:true,shafts:true,reflect:.75,taps:1,near:4096},balanced:{dpr:1.5,frames:24,samples:4,ao:true,shafts:true,reflect:.5,taps:0,near:2048},fast:{dpr:1,frames:12,samples:2,ao:false,shafts:false,reflect:.35,taps:0,near:2048}}
@@ -286,10 +286,12 @@ export function createRenderer({renderer,scene,sun,sunNear}){
  const envScene=new T.Scene(),envU={...skyU,uFloor:{value:new T.Color()}}
  envScene.add(new T.Mesh(new T.SphereGeometry(50,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,toneMapped:false,uniforms:envU,vertexShader:skyMat.vertexShader,
   fragmentShader:'varying vec3 n;uniform vec3 uFloor;'+skyGLSL+'void main(){vec3 d=normalize(n);vec3 c=skyCol(d,0.);gl_FragColor=vec4(mix(c,uFloor,smoothstep(.012,-.02,d.y)),1.);}'})))
- const pm=new T.PMREMGenerator(renderer),cube=new T.WebGLCubeRenderTarget(64,{type:T.HalfFloatType}),cubeCam=new T.CubeCamera(.1,100,cube);let env=null
+ let pm=new T.PMREMGenerator(renderer);const cube=new T.WebGLCubeRenderTarget(64,{type:T.HalfFloatType}),cubeCam=new T.CubeCamera(.1,100,cube);let env=null
+ const plainSky=()=>{const s=U.uSH.value;s[0].set(.62,.80,1.05);s[1].set(.22,.30,.42);api.reset()}
  async function relight(){
   const f=envU.uFloor.value
-  f.setRGB(0,0,0);cubeCam.update(renderer,envScene);const probe=await LightProbeGenerator.fromCubeRenderTarget(renderer,cube)
+  f.setRGB(0,0,0);cubeCam.update(renderer,envScene);let probe;try{probe=await LightProbeGenerator.fromCubeRenderTarget(renderer,cube)}catch{plainSky();return}   // graphics reset while reading back
+  if(!ok)return
   probe.sh.coefficients.forEach((c,i)=>U.uSH.value[i].copy(c))
   const el=U.uSun.value.y;f.setRGB(.16,.17,.10).multiplyScalar(.35+el*1.1);U.uGroundAvg.value.setRGB(.20,.20,.125).multiplyScalar(.3+el*.9)
   const old=env;env=pm.fromScene(envScene,0,.1,100);scene.environment=env.texture;scene.environmentIntensity=1;old?.dispose()
@@ -321,7 +323,7 @@ export function createRenderer({renderer,scene,sun,sunNear}){
  probe.castShadow=true;probe.shadow.autoUpdate=false;probe.shadow.mapSize.setScalar(1024);Object.assign(probe.shadow.camera,{left:-470,right:470,top:470,bottom:-470,near:1,far:1500});probe.shadow.camera.updateProjectionMatrix();bake.matrixWorldAutoUpdate=false
  const volPass=new Pass(`#include <packing>
 uniform sampler2D tMap;uniform mat4 uM;uniform vec3 uDir,uMin,uSize;uniform float uLayer;
-void main(){vec3 p=uMin+uSize*vec3(vUv,uLayer);vec4 c=uM*vec4(p,1.);float s=0.;for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1)*2.-1.;s+=step(c.z-.0012,unpackRGBAToDepth(texture2D(tMap,c.xy+o*.0013)));}s*=.25;
+void main(){vec3 p=uMin+uSize*vec3(vUv,uLayer);vec4 c=uM*vec4(p,1.);float s=0.;for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1)*2.-1.;s+=step(c.z-.0012,unpackRGBAToDepth(textureLod(tMap,c.xy+o*.0013,0.)));}s*=.25;
 gl_FragColor=vec4(s,s*uDir);}`,{tMap:{value:null},uM:{value:null},uDir:{value:new V3()},uMin:U.uVolMin,uSize:U.uVolSize,uLayer:{value:0}},{blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,transparent:true})
  const NDIR=64,plain=new T.MeshBasicMaterial();let baked=0,solids=[]
  function bakeStep(){
@@ -391,7 +393,7 @@ void main(){
 }`,{...common,tColor:{value:null},uOrtho:{value:0},uPx:{value:1}})
  const shaftPass=new Pass(`#include <packing>
 `+viewGLSL+`uniform sampler2D tNear,tFar;uniform mat4 uNearM,uFarM,uCamW;uniform vec3 uSun,uSunCol,uEye;uniform vec4 uCasc[2];
-float lit(vec3 p){vec3 c=(uNearM*vec4(p,1.)).xyz;if(all(lessThan(abs(c.xy-.5),vec2(.49)))&&c.z<1.)return step(c.z-.0002,unpackRGBAToDepth(texture2D(tNear,c.xy)));c=(uFarM*vec4(p,1.)).xyz;if(any(greaterThan(abs(c.xy-.5),vec2(.49))))return 1.;return step(c.z-.0003,unpackRGBAToDepth(texture2D(tFar,c.xy)));}
+float lit(vec3 p){vec3 c=(uNearM*vec4(p,1.)).xyz;if(all(lessThan(abs(c.xy-.5),vec2(.49)))&&c.z<1.)return step(c.z-.0002,unpackRGBAToDepth(textureLod(tNear,c.xy,0.)));c=(uFarM*vec4(p,1.)).xyz;if(any(greaterThan(abs(c.xy-.5),vec2(.49))))return 1.;return step(c.z-.0003,unpackRGBAToDepth(textureLod(tFar,c.xy,0.)));}
 void main(){
  vec3 P=(uCamW*vec4(vpos(vUv),1.)).xyz,d=P-uEye;float L=length(d);d/=L;L=min(L,240.);
  float c=dot(d,uSun),g=.72,ph=(1.-g*g)/pow(1.+g*g-2.*g*c,1.5)*.0796+.018,s=0.,o=0.,n=ign(gl_FragCoord.xy);const int N=14;
@@ -432,7 +434,7 @@ void main(){
   return sets[name]={w,h,n:q.samples,main,ao:rt(w,h),shaft:rt(Math.ceil(w/2),Math.ceil(h/2)),sum:rt(w,h)}
  }
  let isFlat=false,n=0,motion=1,slow=0,fastRun=0,last=0,autoLevel=true
- const api={patience:8000,U,q,sky,ok,size,waters,levels:LEVELS,
+ const api={patience:8000,U,q,sky,get ok(){return ok},size,waters,levels:LEVELS,
   setSolids:l=>{solids=l},addWater(mesh,y){waters.push({mesh,y,box:new T.Box3().setFromObject(mesh)})},
   sun(az,el){
    const a=az*deg,b=el*deg;U.uSun.value.set(Math.sin(a)*Math.cos(b),Math.sin(b),-Math.cos(a)*Math.cos(b)).normalize()
@@ -440,7 +442,7 @@ void main(){
    U.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity);U.uHaze.value.setRGB(.50+.05*(1-k),.655,.86-.12*(1-k)).multiplyScalar(.55+.5*k);U.uZen.value.setRGB(.055,.17,.47).multiplyScalar(.5+.6*k)
    setCascade(sun,0,-150,-60,1050,Math.min(4096,renderer.capabilities.maxTextureSize));nearAt=null
    if(ok)return relight()
-   const s=U.uSH.value;s[0].set(.62,.80,1.05);s[1].set(.22,.30,.42);api.reset()
+   plainSky()
   },
   level(name,auto=false){autoLevel=auto;q.level=name;Object.assign(q,LEVELS[name]);U.uTaps.value=q.taps;nearAt=null;motion=1;api.resize(size.cssW,size.cssH);api.onchange?.()},
   resize(w,h,ratio=Math.min(devicePixelRatio,q.dpr)){size.cssW=w;size.cssH=h;renderer.setPixelRatio(1);size.set(Math.round(w*ratio),Math.round(h*ratio));renderer.setSize(size.x,size.y,false);n=0},
@@ -457,7 +459,7 @@ void main(){
    if(sun.shadow.needsUpdate||sunNear.shadow.needsUpdate)renderer.shadowMap.needsUpdate=true
    if(ok&&!groundDone)bakeGround()
    const k=moving?motion:1,s=targets(k<1?'move':'still',Math.round(size.x*k),Math.round(size.y*k)),rest=!moving
-   if(!ok){sky.position.copy(camera.position);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.5;renderer.setRenderTarget(out);renderer.render(scene,camera);n=0;return}
+   if(!ok){sky.position.copy(camera.position);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;renderer.setRenderTarget(out);renderer.render(scene,camera);n=0;return}
    U.uFrame.value=n;if(n===0)reflect(camera)
    // sub-pixel jitter (Halton) while resting
    if(rest&&n){let h=(i,b)=>{let f=1,r=0;while(i){f/=b;r+=f*(i%b);i=i/b|0}return r};camera.setViewOffset(s.w,s.h,h(n,2)-.5,h(n,3)-.5,s.w,s.h)}
@@ -471,6 +473,26 @@ void main(){
    const auto=renderer.autoClear;renderer.autoClear=false;mixPass.draw(renderer,s.sum);renderer.autoClear=auto
    outPass.m.uniforms.t.value=s.sum.texture;outPass.m.uniforms.uRes.value.set(s.w,s.h);outPass.draw(renderer,out);renderer.setRenderTarget(null)
    n=moving?0:n+1
+  },
+  // Prepare the shaders before the first picture, in parallel where the driver can, instead of all at once in it.
+  async warm(camera){
+   if(!ok)return
+   const s=targets('still',size.x,size.y);let t;renderer.setRenderTarget(s.main);const jobs=renderer.compileAsync(scene,camera);renderer.setRenderTarget(null)
+   await Promise.race([jobs,new Promise(r=>{t=setTimeout(r,45000)})]).catch(()=>{});clearTimeout(t)
+  },
+  // Everything drawn once and kept on the graphics card has to be drawn again after a reset.
+  revive(){
+   for(const k in sets)delete sets[k];reflRT=null;baked=0;groundDone=false;nearAt=null;n=0;U.uGround.value=black;U.uGroundBox.value.w=0;U.uVisN.value=0
+   pm=new T.PMREMGenerator(renderer);env=null;scene.environment=null;api.shadowsDirty()
+  },
+  // Last resort: one plain pass straight to the canvas, without any of the steps above.
+  simplify(){ok=false;api.trim();U.uReflY.value=-99;U.uVisN.value=0;U.uGround.value=black;U.uGroundBox.value.w=0;scene.environment=null;api.level('fast')},
+  // True when the canvas holds one single colour. Only valid straight after frame().
+  blank(){
+   const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,b=new Uint8Array(4);let first=null,same=true;renderer.setRenderTarget(null)
+   const pack=gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null)   // a sky read-back may still be under way
+   for(let j=1;j<7;j++)for(let i=1;i<7;i++){gl.readPixels(w*i/7|0,h*j/7|0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b);const v=b[0]<<16|b[1]<<8|b[2];if(first===null)first=v;else if(v!==first)same=false}
+   gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pack);return same
   },
   // Slower graphics hardware: first lower the resolution during motion, then step the quality down.
   pace(dt){

@@ -131,7 +131,7 @@ export function plantFlora({renderer,scene,model,smooth}){
 
  // ---- photograph every tree shape from 8 sides and 4 heights
  const atlas=new T.WebGLRenderTarget(CELL*AZ,CELL*EL*kinds.length,{count:2,samples:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,anisotropy:4})
- {const sc=new T.Scene,cam=new T.OrthographicCamera(-HALF,HALF,HALF,-HALF,.1,10)
+ const photograph=()=>{const sc=new T.Scene,cam=new T.OrthographicCamera(-HALF,HALF,HALF,-HALF,.1,10)
   const mk=isLeaf=>new T.ShaderMaterial({side:T.DoubleSide,uniforms:{map:{value:map}},vertexShader:'attribute vec3 leaf;varying vec3 n,l;varying vec2 u;void main(){n=normal;l=leaf;u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:'layout(location=1) out highp vec4 o1;varying vec3 n,l;varying vec2 u;uniform sampler2D map;void main(){vec4 c='+(isLeaf?'texture2D(map,u,-.6);if(c.a<.4)discard;c.rgb*=vec3(.624,.687,.456)*l.x*mix(vec3(.80,.90,.70),vec3(1.),l.z)':'vec4(.157,.124,.087,1.)')+';gl_FragColor=vec4(sqrt(c.rgb),1.);o1=vec4(normalize(n)*.5+.5,1.);o1.a=l.z;}'})
   const lm=mk(true),wm=mk(false),col=renderer.getClearColor(new T.Color),al=renderer.getClearAlpha(),auto=renderer.autoClear
@@ -141,6 +141,7 @@ export function plantFlora({renderer,scene,model,smooth}){
     cam.matrixAutoUpdate=false;cam.matrix.makeBasis(R,W,B).setPosition(B.clone().multiplyScalar(4).add(new V3(0,.5,0)));cam.matrixWorldNeedsUpdate=true
     atlas.viewport.set(a*CELL,(v*EL+e)*CELL,CELL,CELL);atlas.scissor.copy(atlas.viewport);renderer.setRenderTarget(atlas);renderer.render(sc,cam)}})
   atlas.scissorTest=false;atlas.viewport.set(0,0,atlas.width,atlas.height);renderer.autoClear=auto;renderer.setClearColor(col,al);renderer.setRenderTarget(null)}
+ photograph()
  // ---- one quad per far tree, turned to whoever looks: the eye, the sun or the mirror
  const ig=new T.InstancedBufferGeometry;ig.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));ig.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3));ig.setIndex([0,1,2,0,2,3])
  const iA=new Float32Array(trees.length*4),iB=new Float32Array(trees.length*4),iC=new Float32Array(trees.length*3)
@@ -166,7 +167,13 @@ vec4 pick(sampler2D t){vec2 z=vec2(${CELL*AZ}.,${CELL*EL*kinds.length}.);float l
    // Shadows on a flat picture: look them up beside the crown, towards the sun, so that the tree does not shade itself.
    'worldPosition=vec4(vec3(iA.x,iA.y+iA.w*.62,iA.z)+uSun*max(iB.x,iA.w*.4)*1.15+(transformed-vec3(iA.x,iA.y+iA.w*.5,iA.z))*.55,1.);\n#include <shadowmap_vertex>'),
   fragment:s=>s.replace('void main() {',look+'\nfloat vLeafAO=1.;\nvoid main() {').replace('#include <map_fragment>',fadeF(false)+`vec4 A=pick(tA),NN=pick(tN);if(A.a<.02)discard;
- float al=clamp((A.a-.42)/max(fwidth(A.a),.02)+.5,0.,1.);if(al<${smooth?'.02':'.5'})discard;
+ float al=clamp((A.a-.42)/max(fwidth(A.a),.02)+.5,0.,1.);
+#ifdef ALPHA_TO_COVERAGE
+ if(al<.02)discard;
+#else
+ if(al<.5)discard;
+#endif
+
  vec3 co=A.rgb/A.a;diffuseColor=vec4(co*co*vTone*vec3(.80,.84,.80),al);vLeafAO=NN.a/A.a;`).replace('#include <normal_fragment_begin>','vec3 wn=normalize(NN.rgb/A.a*2.-1.);wn=vec3(wn.x*vSpin.x+wn.z*vSpin.y,wn.y,wn.z*vSpin.x-wn.x*vSpin.y);vec3 normal=normalize((viewMatrix*vec4(wn,0.)).xyz);vec3 nonPerturbedNormal=normal;')})
  const far=new T.Mesh(ig,im);far.name='Trees_far';far.frustumCulled=false;far.raycast=()=>{};far.castShadow=far.receiveShadow=true
  // near trees cast their real shadow into the near map (its projection is narrower than the district one)
@@ -196,7 +203,9 @@ vec4 pick(sampler2D t){vec2 z=vec2(${CELL*AZ}.,${CELL*EL*kinds.length}.);float l
  })()
  // ---- choose the near trees
  let seen=null
- return{group,solids:[far],trees,atlas,
+ return{group,solids:[far],trees,atlas,photograph,
+  plain(){group.traverse(o=>{if(o.material?.alphaToCoverage){o.material.alphaToCoverage=false;o.material.needsUpdate=true}})},   // the canvas itself has no multisampling
+  
   update(cam){
    let changed=false
    const e=cam.isOrthographicCamera?null:cam.position

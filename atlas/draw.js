@@ -77,6 +77,25 @@ function savePNG(){
  c.toBlob(blob=>{if(!blob)return note('PNG export failed. Try a smaller size.');let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='UPH-'+targetName.replace(/[^a-z0-9]+/gi,'-')+'-'+W+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),40000);note('PNG ready · '+W+' × '+H)},'image/png')
  }catch(err){note('Try a smaller size. '+err.message)}finally{size();dirty=true}
 }
+// ---- when the graphics card gives up: say so, rebuild, and get simpler each time
+let lost=false,resets=0,shaderError='',waiting=0
+renderer.debug.onShaderError=(gl,prog,vs,fs)=>{shaderError||=(gl.getShaderInfoLog(fs)||gl.getShaderInfoLog(vs)||gl.getProgramInfoLog(prog)||'program not linked').trim().slice(0,160);console.error('Shader:',shaderError)}
+const gpuName=(()=>{const g=renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return String(e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER)||'unknown')})()
+function trouble(text,detail=true){const t=$('trouble');t.hidden=!text;if(text){t.querySelector('p').textContent=text;t.querySelector('small').textContent=detail?'Graphics: '+gpuName+(resets?' · resets: '+resets:'')+(shaderError?' · '+shaderError:''):''}}
+$('trouble').querySelector('button').onclick=()=>trouble('')
+function verify(){
+ if(lost||!pipe.blank())return
+ if(pipe.ok){console.warn('Blank picture, switching to simple rendering. '+gpuName);simple();pipe.frame(camera,focus,true);if(!pipe.blank())return}
+ trouble('The 3D picture could not be drawn on this device. Check that hardware acceleration is on in the browser settings, update the graphics driver, or try another browser.')
+}
+function simple(){pipe.simplify();flora?.plain();pipe.sun(cfg.az,cfg.el);dirty=true}
+el.addEventListener('webglcontextlost',()=>{lost=true;resets++;trouble('The graphics card stopped responding. Rebuilding the picture…');clearTimeout(waiting);waiting=setTimeout(()=>{if(lost)trouble('The graphics card stopped responding and the browser has not restarted it. Reload the page to try again.')},8000)})
+el.addEventListener('webglcontextrestored',()=>{
+ clearTimeout(waiting);lost=false;pipe.revive();flora?.photograph()
+ if(resets>1)simple();else{pipe.level('fast',true);pipe.sun(cfg.az,cfg.el)}
+ size();dirty=true;unseen=true;trouble('');note('Picture restored at a lower quality')
+})
+let unseen=true
 let prev=performance.now(),stirred=-1e9,wasMoving=false
 function loop(t){
  const gap=(t-prev)/1000;let dt=Math.min(.09,gap);prev=t
@@ -85,12 +104,13 @@ function loop(t){
  cam.position.lerpVectors(a.start,a.end,f);cam.quaternion.slerpQuaternions(a.q,a.qe,f);cfg.fov=cam.fov=T.MathUtils.lerp(a.f,a.fov,f);cam.updateProjectionMatrix();if(u===1)anim=null;dirty=true
  }
  if(mode==='fly'&&keys.size){move(dt);if(targetName!=='Custom view')title('Custom view')}
+ if(lost){requestAnimationFrame(loop);return}
  if(dirty){
  const dist=camera.position.y,near=Math.max(420,dist*1.9);U.uFog.value.set(near,near+1700,.00024/(1+dist/120))
  cam.near=clamp(dist*.008,.1,3);cam.updateProjectionMatrix();camera.updateMatrixWorld()
  if(flora&&flora.update(camera))sunNear.shadow.needsUpdate=true
  if(wasMoving)pipe.pace(gap)
- pipe.reset();pipe.frame(camera,focus,true);stirred=t;wasMoving=true;labels(cfg.labels&&!clean)
+ pipe.reset();pipe.frame(camera,focus,true);if(unseen){unseen=false;verify()}stirred=t;wasMoving=true;labels(cfg.labels&&!clean)
  if(!clean){
  let dir=camera.getWorldDirection(vec())
  $('needle').style.transform='rotate('+(mode==='plan'?0:-Math.atan2(dir.x,-dir.z)/deg-19)+'deg)'
@@ -142,6 +162,6 @@ async function load(){
  paddockArms=['Paddock_arm_south','Paddock_arm_north'].map(n=>model.getObjectByName(n))
  booms=['in_A','in_B','out_A','out_B'].map(n=>'Gate2_boom_'+n).map(n=>model.getObjectByName(n))
  try{const v=localStorage.getItem('uph-quality');if(pipe.levels[v])pipe.level(v);else if(matchMedia('(pointer:coarse)').matches)pipe.level('fast',true)}catch{}
- planArt();apply();go(places[0],false);ready=true;loop(performance.now());$('loading').remove()
+ planArt();apply();go(places[0],false);$('progress').textContent='Preparing the picture…';await pipe.warm(camera);ready=true;loop(performance.now());$('loading').remove()
 }
 load().catch(e=>{$('progress').textContent='Unable to load the model. '+e.message;console.error(e)})

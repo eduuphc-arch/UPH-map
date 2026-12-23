@@ -142,4 +142,6 @@ The source build creates Karawaci.glb and UPH-Campus.html in that directory. To 
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Original [UPH-map repository](https://github.com/eduuphc-arch/UPH-map/tree/0e59de190c97d29ecdcc04b2404b40e8f38344a1) and the supplied V2 project. Reference sources include [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9), [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), and [Copernicus DEM](https://registry.opendata.aws/copernicus-dem/). Three.js and font notices are in the source folder. Retain map credits when sharing exports. This review package grants no additional rights in university marks or third-party materials.
 
+## If the picture is blank
 
+The viewer prepares its shaders before the first picture. If the graphics card is reset, it rebuilds the picture at **Fast** quality; after a second reset, or if the first picture comes out as one flat colour, it switches to a plain single-pass picture. If nothing works it shows a message naming the graphics hardware. Code: `verify`, `simple` and the `webglcontextlost` / `webglcontextrestored` handlers in `draw.js`; `warm`, `revive`, `simplify` and `blank` in `render.js`.
